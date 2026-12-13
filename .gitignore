@@ -5,3 +5,6 @@ dist
 .impeccable/questions/
 .impeccable/build/
 *.log
+test-results/
+playwright-report/
+.lighthouseci/

@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+.impeccable/review/
+.impeccable/questions/
+.impeccable/build/
+*.log

@@ -130,7 +130,20 @@ function layout() {
 
   const sb = scaleBar(heroProj.ky, 160);
   $('#scale-mi').textContent = `${sb.mi} mi`;
+  clearToday();
   onScroll();
+}
+
+/** A year label on the timeline axis gives way when "Today" would sit on top of it. */
+function clearToday() {
+  const t = document.querySelector('#tv-now b');
+  if (!t) return;
+  const tr = t.getBoundingClientRect();
+  for (const y of $$('.tv-axis .yr')) {
+    y.classList.remove('hide');
+    const r = y.getBoundingClientRect();
+    y.classList.toggle('hide', r.left < tr.right + 6 && r.right > tr.left - 6);
+  }
 }
 
 /* ------------------------------------------------------------------ the flight */
@@ -617,6 +630,7 @@ const pos = $('#case-pos');
 const outside = [$('main'), $('.foot'), head];
 let caseOpen: string | null = null;
 let lastFocus: HTMLElement | null = null;
+let closing: Animation | null = null;
 let savedY = 0;
 let origin = { x: innerWidth / 2, y: innerHeight / 2 };
 
@@ -659,6 +673,9 @@ function open(id: string) {
     $(`#cs-h-${id}`).focus({ preventScroll: true });
     return;
   }
+  // reopened while the last one was still closing: drop the close and carry on from there
+  closing?.cancel();
+  closing = null;
   savedY = scrollY;
   caseOpen = id;
   html.classList.remove('mapmode');
@@ -691,15 +708,16 @@ async function close(toHash: string) {
   html.classList.remove('case-solo');
   if (motion) {
     const R = Math.hypot(innerWidth, innerHeight);
-    await sheet
-      .animate(
-        [{ clipPath: `circle(${R}px at ${origin.x}px ${origin.y}px)` }, { clipPath: `circle(0px at ${origin.x}px ${origin.y}px)` }],
-        {
-          duration: 460,
-          easing: 'cubic-bezier(.6,0,.4,1)',
-        },
-      )
-      .finished.catch(() => {});
+    closing = sheet.animate(
+      [{ clipPath: `circle(${R}px at ${origin.x}px ${origin.y}px)` }, { clipPath: `circle(0px at ${origin.x}px ${origin.y}px)` }],
+      {
+        duration: 460,
+        easing: 'cubic-bezier(.6,0,.4,1)',
+      },
+    );
+    await closing.finished.catch(() => {});
+    closing = null;
+    if (caseOpen) return; // a case opened again meanwhile
   }
   layer.hidden = true;
   html.classList.remove('case-open');

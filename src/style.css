@@ -1341,6 +1341,9 @@ html.motion:not(.failsafe) .sec-head:not(.in) p {
   color: var(--ink-3);
   transform: translateX(-50%);
 }
+.yr.hide {
+  color: transparent;
+}
 .yr::after {
   content: '';
   position: absolute;

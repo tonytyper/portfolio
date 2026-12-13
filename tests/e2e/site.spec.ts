@@ -28,6 +28,17 @@ test('a project opens as a case study and Escape closes it', async ({ page }) =>
   await expect(page.locator('#case')).toBeHidden();
 });
 
+test('a case study reopened while the last one is still closing stays open', async ({ page }) => {
+  await page.goto('/#work/gagamba');
+  await expect(page.locator('#cs-gagamba')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (location.hash = '#work/asa'));
+  await expect(page.locator('#cs-asa')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#case')).toBeVisible();
+  await expect(page.locator('#cs-asa')).toBeVisible();
+});
+
 test('case studies link to each other and back', async ({ page }) => {
   await page.goto('/#work/gagamba');
   await expect(page.locator('#cs-gagamba')).toBeVisible();

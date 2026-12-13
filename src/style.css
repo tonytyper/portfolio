@@ -290,7 +290,7 @@ main,
   font-size: 17px;
   font-weight: 650;
   letter-spacing: 0.01em;
-  margin-right: auto;
+  flex: none;
 }
 .nav {
   display: flex;
@@ -434,38 +434,159 @@ main,
   pointer-events: none;
   overflow: visible;
 }
-.lv-r {
-  fill: none;
-  stroke: var(--acc);
-  stroke-width: 1.2;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lvpulse 2.8s var(--ease) infinite;
+/* places: real landmarks pinned to the map through the camera (main.ts positions them) */
+.places {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
 }
-.lv-d {
-  fill: var(--acc);
+.place {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  opacity: 0;
+  transition: opacity 0.4s;
+  will-change: transform;
 }
-.lv-t {
-  fill: var(--ink);
-  font-size: 11px;
+.place i {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+.place span {
+  display: flex;
+  flex-direction: column;
+  margin-top: -9px;
+  white-space: nowrap;
+  text-shadow:
+    0 0 6px var(--bg),
+    0 0 12px var(--bg);
+}
+.place b {
+  font-family: var(--display);
+  font-size: 13px;
   font-weight: 600;
-  font-stretch: 100%;
-  letter-spacing: 0.22em;
+  color: var(--ink);
+  letter-spacing: 0.02em;
 }
-.lv-s {
-  fill: var(--ink-3);
-  font-size: 9.5px;
+.place small {
+  font-size: 10px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
-@keyframes lvpulse {
-  0% {
-    transform: scale(0.6);
-    opacity: 1;
+.place.flip {
+  flex-direction: row-reverse;
+  translate: -100% 0;
+}
+.place.flip span {
+  align-items: flex-end;
+}
+.place.flip i {
+  margin: -3.5px -3.5px 0 0;
+}
+/* the city: an orange dot in a faint ring */
+.k-city i {
+  background: var(--acc);
+}
+.k-city i::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--acc);
+  border-radius: 50%;
+  opacity: 0.45;
+}
+/* a summit: a small triangle */
+.k-peak i {
+  width: 10px;
+  height: 8px;
+  margin: -6px 0 0 -5px;
+  border-radius: 0;
+  background: var(--ochre);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.k-campus i {
+  border-radius: 1px;
+  background: var(--ochre);
+}
+.k-area i {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: none;
+  border: 1px solid var(--ink-3);
+}
+.k-area b {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* the instrument readout: lives in the header once the hero (and its own collar) has gone */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 2px auto 0 28px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity 0.4s,
+    translate 0.5s var(--ease);
+}
+html.past-hero .hud {
+  opacity: 1;
+  translate: none;
+}
+.hud b {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acc);
+}
+.hud-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud-scale i {
+  display: block;
+  height: 5px;
+  border: 1px solid var(--ink-3);
+  border-top: 0;
+  transition: width 0.2s;
+}
+@media (max-width: 1360px) {
+  .hud-scale {
+    display: none;
   }
-  80%,
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
+}
+@media (max-width: 1180px) {
+  #hud-ll {
+    display: none;
   }
+}
+
+/* the hero's own dots and degree ticks fade once the camera starts to fly */
+.stations,
+.ticks {
+  filter: opacity(var(--mapfade, 1));
 }
 .lead {
   fill: none;
@@ -501,42 +622,36 @@ main,
   transition: color 0.25s;
 }
 .pin {
+  /* One element draws the whole benchmark: the dot is the box, the gap and the ring are
+     box-shadows spread from that same box, so they are concentric at any position or zoom. */
+  --pc: var(--ink-2);
   position: relative;
   flex: none;
-  width: 13px;
-  height: 13px;
-  margin-top: 1px;
-  border: 1.5px solid var(--ink-2);
+  width: 4px;
+  height: 4px;
+  margin: 5px 5px 4px 4px; /* a 13 px footprint, on whole pixels */
   border-radius: 50%;
-  background: var(--bg);
+  background: var(--pc);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 4.5px var(--pc);
   transition:
-    border-color 0.25s,
+    background-color 0.25s,
+    box-shadow 0.25s,
     transform 0.3s var(--ease);
-}
-.pin::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  background: var(--ink-2);
-  transition: background-color 0.25s;
 }
 .pin::before {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: -6.5px;
   border-radius: 50%;
   border: 1px solid var(--acc);
   opacity: 0;
 }
 .station:hover .pin,
 .station.on .pin {
-  border-color: var(--acc);
+  --pc: var(--acc);
   transform: scale(1.15);
-}
-.station:hover .pin::after,
-.station.on .pin::after {
-  background: var(--acc);
 }
 .station.on .pin::before {
   animation: ring 1.8s var(--ease) infinite;
@@ -576,6 +691,39 @@ main,
 }
 .station.on small {
   color: var(--acc);
+}
+
+/* compact: dots only; the label rises above the dot on hover or when its row is active */
+.stations.compact .station .lb {
+  position: absolute;
+  left: 14px;
+  bottom: calc(100% + 2px);
+  padding: 6px 9px 5px;
+  border: 1px solid var(--line-3);
+  background: var(--bg-2);
+  text-shadow: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ease);
+}
+.stations.compact .station:hover .lb,
+.stations.compact .station.on .lb {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.stations.compact .station:hover,
+.stations.compact .station.on {
+  z-index: 2;
+}
+.stations.compact .station {
+  padding: 8px;
+  margin: -8px; /* a 29 px target around the 13 px dot */
+}
+.stations.compact .pin {
+  margin: 4px 5px 5px 4px;
 }
 
 .hero-in {
@@ -1658,12 +1806,17 @@ html.motion .traverse.in .tr:nth-child(7) .bar {
 .case[hidden] {
   display: none;
 }
+/* the sheet is slightly see-through: once it covers the page, only the map shows behind it */
+html.case-solo main,
+html.case-solo .foot {
+  visibility: hidden;
+}
 .case-sheet {
   position: absolute;
   inset: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: rgba(20, 10, 7, 0.9);
   outline: none;
 }
 .case-bar {
@@ -1855,7 +2008,7 @@ html.motion:not(.failsafe) .collar,
 html.motion:not(.failsafe) .stations,
 html.motion:not(.failsafe) .ticks,
 html.motion:not(.failsafe) .neat,
-html.motion:not(.failsafe) #lv {
+html.motion:not(.failsafe) .places {
   opacity: 0;
 }
 html.go .intro > *,
@@ -1901,7 +2054,7 @@ html.go .neat,
 html.go .ticks {
   animation: fade 1.2s linear 0.1s both;
 }
-html.go #lv {
+html.go .places {
   animation: fade 0.8s linear 1.9s both;
 }
 html.go .stations {
@@ -2173,9 +2326,13 @@ html.motion:not(.failsafe) [data-rise]:not(.in) {
   .mapsvg {
     opacity: 0.6;
   }
-  .lv-t,
-  .lv-s {
+  /* phones: text runs edge to edge, so places keep their marker and drop the label */
+  .place span {
     display: none;
+  }
+  .hud {
+    gap: 12px;
+    margin-left: 14px;
   }
   .index ol {
     grid-template-columns: 1fr;
@@ -2293,6 +2450,8 @@ html.motion:not(.failsafe) [data-rise]:not(.in) {
 
 @media print {
   #terrain,
+  #atlas,
+  .places,
   .site-head,
   .ret,
   .peek,
@@ -2320,8 +2479,7 @@ html.motion:not(.failsafe) [data-rise]:not(.in) {
 .mark,
 .nm,
 .cs-next a,
-.mail,
-.lv-t {
+.mail {
   font-family: var(--display);
 }
 

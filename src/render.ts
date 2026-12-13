@@ -1,6 +1,8 @@
 // Pure string templates. Runs at build time (vite.config.ts) so the HTML ships fully rendered,
 // readable without JavaScript and indexable. Never touches the DOM.
 import { person, projects, experience, leadership, education, skills, usedIn, traverse, type Project, type Img } from './content';
+import { PLACES } from './camera';
+import { dms } from './nevada';
 
 export const esc = (s: string) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -114,6 +116,7 @@ function head() {
   return `<a class="skip" href="#work">Skip to projects</a>
 <header class="site-head" id="head">
   <a class="mark" href="#top" aria-label="${esc(person.full)}, back to top">Narek Tonoyan</a>
+  ${hud()}
   <nav class="nav" id="nav" aria-label="Main">
     <a href="#work" data-nav="work">Work</a><a href="#experience" data-nav="experience">Experience</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a>
   </nav>
@@ -139,7 +142,7 @@ function hero() {
   return `<section class="hero" id="top" aria-labelledby="hero-name">
   <div class="neat" aria-hidden="true"></div>
   <div class="ticks" id="ticks" aria-hidden="true"></div>
-  <svg class="mapsvg" id="mapsvg" aria-hidden="true"><g id="lv"></g><path class="lead" id="lead" d=""/></svg>
+  <svg class="mapsvg" id="mapsvg" aria-hidden="true"><path class="lead" id="lead" d=""/></svg>
   <div class="stations" id="stations">${stations}</div>
   <div class="hero-in">
     <div class="intro" id="intro">
@@ -159,8 +162,8 @@ function hero() {
     </nav>
   </div>
   <div class="collar" id="collar">
-    <div class="scale" aria-hidden="true"><svg width="168" height="12" viewBox="0 0 168 12"><rect x=".5" y="3.5" width="160" height="5" fill="none"/><rect x="1" y="4" width="40" height="4"/><rect x="81" y="4" width="40" height="4"/></svg><span>50 mi</span></div>
-    <p class="legend">Click the map to drop a survey ping</p>
+    <div class="scale" aria-hidden="true"><svg width="168" height="12" viewBox="0 0 168 12"><rect x=".5" y="3.5" width="160" height="5" fill="none"/><rect x="1" y="4" width="40" height="4"/><rect x="81" y="4" width="40" height="4"/></svg><span id="scale-mi">50 mi</span></div>
+    <p class="legend" id="legend">contours every 200 m</p>
     <div class="readout" aria-hidden="true"><span id="coord">36°10′N 115°09′W</span><span>ELEV <b id="elev">2,001</b> FT</span></div>
   </div>
 </section>`;
@@ -354,6 +357,7 @@ export function renderBody(now = new Date()) {
   return `${head()}
 <canvas id="terrain" aria-hidden="true"></canvas>
 <canvas id="atlas" aria-hidden="true"></canvas>
+${placesLayer()}
 <main>
 ${hero()}
 ${work()}
@@ -366,6 +370,21 @@ ${caseLayer()}
 <div class="peek" id="peek" aria-hidden="true"><div class="peek-in" id="peek-in"></div></div>
 <div class="ret" id="ret" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="10"/><path d="M24 0v12M24 36v12M0 24h12M36 24h12"/><circle class="c" cx="24" cy="24" r="1.8"/></svg><span class="tag" id="ret-tag"></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
+}
+
+/* ---------------- map: place markers and the instrument readout (positioned by main.ts) ---------------- */
+function placesLayer() {
+  const items = Object.entries(PLACES)
+    .map(
+      ([id, p]) =>
+        `<div class="place k-${p.kind}" data-place="${id}"><i></i><span><b>${esc(p.name)}</b><small>${esc(p.note ?? `${dms(p.lat, 'N', 'S')} ${dms(p.lon, 'E', 'W')}`)}</small></span></div>`,
+    )
+    .join('');
+  return `<div class="places" id="places" aria-hidden="true">${items}</div>`;
+}
+
+function hud() {
+  return `<div class="hud" id="hud" aria-hidden="true"><b id="hud-place">nevada</b><span id="hud-ll"></span><span class="hud-scale"><i id="hud-bar"></i><span id="hud-mi"></span></span></div>`;
 }
 
 /* ---------------- structured data (schema.org) for search results ---------------- */

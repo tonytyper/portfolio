@@ -4,7 +4,8 @@ import './style.css';
 import { Terrain } from './terrain';
 import { AtlasLayer } from './atlas';
 import { loadElevation } from './elevation';
-import { dms, LAS_VEGAS } from './nevada';
+import { dms, LAS_VEGAS, Projection } from './nevada';
+import { cameraAt, interval, scaleBar, view, zoomAbout, PLACES, type Stop } from './camera';
 import { decode, typeOut, decodeOnView, riseOnView } from './fx';
 import { projects, traverse } from './content';
 import { pipelineSvg, monthIdx } from './render';
@@ -23,15 +24,20 @@ if (!terrain.ok) html.classList.add('no-gl');
 const atlas = new AtlasLayer($<HTMLCanvasElement>('#atlas'));
 
 // Real elevation and borders load in the background; the map develops when they arrive.
+// The Las Vegas close-up grid is only needed further down the page, so it comes second.
 const fallback = setTimeout(() => terrain.startReveal(), 6000);
-loadElevation()
+loadElevation(['detail', 'wide'])
+  .then((d) => {
+    terrain.setElevation(d);
+    return loadElevation(['metro']);
+  })
   .then((d) => terrain.setElevation(d))
   .catch(() => terrain.startReveal())
   .finally(() => clearTimeout(fallback));
 atlas
   .load()
   .then(() => {
-    atlas.project(terrain.proj);
+    atlas.setCamera(terrain.cam);
     if (motion) drawNevada();
   })
   .catch(() => {});
@@ -65,6 +71,10 @@ const STATION_AT: [number, number][] = [
   [0.2, 0.7],
 ];
 let stationsOn = false;
+/** The hero's projection in page pixels: Nevada fitted into the open band. */
+let heroProj = new Projection();
+let stops: Stop[] = [];
+let heroEnd = 0;
 
 function layout() {
   terrain.resize();
@@ -93,35 +103,149 @@ function layout() {
   const nvTop = side ? zone.t + (avail - nvH) / 2 : 70;
   const lvY = nvTop + ((42 - LAS_VEGAS[1]) / 7) * nvH;
   const lvX = side ? zone.l + zw * 0.62 : W * 0.78;
-  terrain.setProjection(nvH, lvX, lvY + top);
+  heroProj = new Projection();
+  heroProj.fit(nvH, lvX, lvY + top);
+  stops = flight(top + H);
 
-  atlas.project(terrain.proj);
-  const lx = lvX,
-    ly = lvY;
-  const right = side ? lx + 170 < zone.r + 28 : lx + 180 < W - 12;
-  $('#lv', svg).innerHTML = `<circle class="lv-r" cx="${lx}" cy="${ly}" r="9"/><circle class="lv-d" cx="${lx}" cy="${ly}" r="3.2"/>
-    <text class="lv-t" x="${right ? lx + 16 : lx - 16}" y="${ly + 4}" text-anchor="${right ? 'start' : 'end'}">LAS VEGAS</text>
-    <text class="lv-s" x="${right ? lx + 16 : lx - 16}" y="${ly + 21}" text-anchor="${right ? 'start' : 'end'}">36°10′N 115°09′W</text>`;
-
-  // Stations: spread through the band, leaving room for their labels.
-  stationsOn = side && zw > 250 && avail > 380;
+  // Stations: spread through the band, leaving room for their labels. When the band is too
+  // narrow for labels (most laptop screens), show just the dots; a label appears on hover.
+  stationsOn = side && zw > 70 && avail > 300;
+  const compact = zw < 260;
   stationsEl.classList.toggle('off', !stationsOn);
+  stationsEl.classList.toggle('compact', compact);
   stations.forEach((s, i) => {
     const [fx, fy] = STATION_AT[i];
-    s.style.left = `${zone.l + fx * Math.max(0, zw - 190)}px`;
-    s.style.top = `${zone.t + 10 + fy * (avail - 120)}px`;
+    // whole pixels, so each dot and its ring land on the pixel grid the same way
+    s.style.left = `${Math.round(zone.l + fx * Math.max(0, zw - (compact ? 14 : 190)))}px`;
+    s.style.top = `${Math.round(zone.t + 10 + fy * (avail - 120))}px`;
   });
 
   // Graticule ticks along the top and left neatline, at whole degrees.
   let t = '';
   for (let lon = -124; lon <= -108; lon++) {
-    const x = terrain.proj.x(lon);
+    const x = heroProj.x(lon);
     if (x > 60 && x < W - 60) t += `<span class="tk tx" style="left:${x}px">${Math.abs(lon)}°W</span>`;
   }
   $('#ticks').innerHTML = t;
 
-  terrain.setMasks([ir, xr, cr, head.getBoundingClientRect()].filter((r) => r.width > 0));
+  const sb = scaleBar(heroProj.ky, 160);
+  $('#scale-mi').textContent = `${sb.mi} mi`;
   onScroll();
+}
+
+/* ------------------------------------------------------------------ the flight */
+// As the page scrolls the camera flies between real places: all of Nevada in the hero, the
+// Spring Mountains for the work, Red Rock Canyon for experience, the UNLV campus for about,
+// then out to the whole continent for contact. Each stop is reached as its section settles
+// near the top of the screen; between stops the camera zooms about the point the two views
+// share, so it always looks like diving toward (or rising away from) the next place.
+function flight(heroBottom: number): Stop[] {
+  const W = innerWidth,
+    H = innerHeight;
+  const narrow = W < 860;
+  const fx = narrow ? W * 0.5 : W * 0.66,
+    fy = H * 0.55;
+  const at = (id: string, k = 0.12) => document.getElementById(id)!.getBoundingClientRect().top + scrollY + H * k;
+  const max = document.documentElement.scrollHeight - H;
+  heroEnd = heroBottom;
+  const fixed = (p: Projection) => () => p;
+  const list: Stop[] = [
+    // The hero map scrolls with the page until the hero is mostly gone.
+    {
+      y: Math.max(0, heroBottom - H * 0.7),
+      name: 'nevada',
+      cam: (s) => Object.assign(new Projection(), heroProj, { oy: heroProj.oy - s }),
+    },
+    { y: at('work'), name: 'spring mountains', cam: fixed(view(-115.62, 36.24, fx, fy, narrow ? 0.9 : 1.1, H)) },
+    { y: at('experience'), name: 'red rock canyon', cam: fixed(view(-115.47, 36.15, fx, fy, 0.36, H)) },
+    { y: at('about'), name: 'unlv', cam: fixed(view(PLACES.unlv.lon, PLACES.unlv.lat, fx, fy, 0.11, H)) },
+    { y: at('contact', -0.2), name: 'north america', cam: fixed(view(LAS_VEGAS[0], LAS_VEGAS[1], fx, fy, 30, H)) },
+  ];
+  // keep stops in order and reachable
+  for (let i = 1; i < list.length; i++) list[i].y = Math.min(Math.max(list[i].y, list[i - 1].y + 1), max - (list.length - 1 - i));
+  return list;
+}
+
+let flightName = 'nevada';
+function updateCamera(cam?: Projection) {
+  if (!stops.length) return;
+  if (!cam) {
+    const at = cameraAt(stops, scrollY, reduce);
+    cam = at.cam;
+    flightName = at.name;
+  }
+  terrain.setCamera(cam);
+  atlas.setCamera(cam);
+  placePins(cam);
+  hudUpdate(cam);
+  // the hero's dots and degree ticks belong to the hero view; let them go once the camera leaves it
+  const leave = Math.min(1, Math.max(0, (scrollY - stops[0].y) / (innerHeight * 0.2)));
+  hero.style.setProperty('--mapfade', String(1 - leave));
+}
+
+/* place markers on the map */
+const placeEls = $$('.place');
+const zoomIn = (ky: number, a: number, b: number) => Math.min(1, Math.max(0, Math.log(ky / a) / Math.log(b / a)));
+function placePins(cam: Projection) {
+  const W = innerWidth,
+    H = innerHeight;
+  for (const el of placeEls) {
+    const p = PLACES[el.dataset.place!];
+    const x = cam.x(p.lon),
+      y = cam.y(p.lat);
+    // each place shows once the camera is close enough for it to matter
+    // Only the city is always marked; the others appear just around their own stop, so the map
+    // never carries more than a label or two.
+    const near = (a: number, b: number, c: number, d: number) => Math.min(zoomIn(cam.ky, a, b), 1 - zoomIn(cam.ky, c, d));
+    const show =
+      p.kind === 'city'
+        ? 1
+        : p.kind === 'campus'
+          ? zoomIn(cam.ky, 3000, 6000)
+          : p.kind === 'peak'
+            ? near(450, 700, 1100, 1600)
+            : el.dataset.place === 'redrock'
+              ? near(1600, 2200, 3200, 4500)
+              : 0;
+    const on = show > 0.01 && x > -40 && x < W + 40 && y > -40 && y < H + 40;
+    // the label goes to whichever side of the marker is clear of text; if neither is, the
+    // marker steps back to a faint dot
+    const w = el.offsetWidth + 16;
+    const hits = (l: number, r: number) => quietRects.some((q) => l < q.right && r > q.left && y - 16 < q.bottom && y + 22 > q.top);
+    const rightOk = x + w < W && !hits(x - 8, x + w);
+    const leftOk = x - w > 0 && !hits(x - w, x + 8);
+    const flip = !rightOk && (leftOk || x > W - 220);
+    // a marker under a card or a block of text isn't shown at all
+    const under = quietRects.some((q) => x > q.left - 6 && x < q.right + 6 && y > q.top - 6 && y < q.bottom + 6);
+    const clear = under ? 0 : !rightOk && !leftOk ? 0.16 : 1;
+    el.style.opacity = on ? String(show * (1 - Math.min(1, terrain.dim) * 0.3) * clear) : '0';
+    if (!on) continue;
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    el.classList.toggle('flip', flip);
+  }
+}
+
+/* the instrument readout that stays on screen once the hero is gone */
+const hudPlace = $('#hud-place');
+const hudLL = $('#hud-ll');
+const hudBar = $('#hud-bar');
+const hudMi = $('#hud-mi');
+const legend = $('#legend');
+function contourText(ky: number) {
+  const iv = interval(ky);
+  const m = iv.frac < 0.5 ? iv.fine : iv.fine * 2;
+  return `contours every ${Number.isInteger(m) ? m : m.toFixed(1)} m`;
+}
+function hudUpdate(cam: Projection) {
+  html.classList.toggle('past-hero', scrollY > heroEnd - innerHeight * 0.35);
+  hudPlace.textContent = flightName;
+  const fx = innerWidth < 860 ? innerWidth * 0.5 : innerWidth * 0.66;
+  hudLL.textContent = `${dms(cam.lat(innerHeight * 0.55), 'N', 'S')} ${dms(cam.lon(fx), 'E', 'W')}`;
+  const t = contourText(cam.ky);
+  if (scrollY < heroEnd) legend.textContent = t;
+  const sb = scaleBar(cam.ky, 90);
+  hudBar.style.width = `${sb.px.toFixed(1)}px`;
+  hudMi.textContent = `${sb.mi} mi`;
 }
 
 /* ------------------------------------------------------------------ pointer + readout */
@@ -132,7 +256,7 @@ const elev = $('#elev');
 let px = -1,
   py = -1;
 const SOLID =
-  'a,button,input,label,summary,[role=dialog],.index,.intro,.plate,.proj-text,.role-card,.traverse,.about,.skills,.mailrow,.out,.sec-head,.site-head,.collar,.foot';
+  'a,button,input,label,summary,img,figure,[role=dialog],.index,.intro,.plate,.proj-text,.proj-fig,.role-card,.traverse,.about,.skills,.mailrow,.out,.sec-head,.site-head,.collar,.foot';
 
 window.addEventListener(
   'pointermove',
@@ -142,7 +266,7 @@ window.addEventListener(
     py = e.clientY;
     const solid = !!(e.target as Element).closest?.(SOLID);
     html.classList.toggle('mapmode', fine && !solid && !caseOpen);
-    terrain.pointer(px, py, !caseOpen);
+    terrain.pointer(px, py, fine && !solid && !caseOpen);
   },
   { passive: true },
 );
@@ -151,26 +275,27 @@ document.addEventListener('pointerleave', () => {
   terrain.pointer(-1e5, -1e5, false);
 });
 
+/** Feet as shown to people: "2,040 ft", or "280 ft below sea level". */
+const ftText = (f: number) => (f < 0 ? `${Math.abs(f).toLocaleString('en-US')} ft below sea level` : `${f.toLocaleString('en-US')} ft`);
+
 let frameN = 0;
 terrain.onFrame = () => {
   frameN++;
   if (px >= 0) {
-    const pgY = py + scrollY;
-    const f = terrain.feet(px, pgY);
-    const ft = f === null ? '' : f.toLocaleString('en-US');
+    const f = terrain.feet(px, py);
     ret.style.transform = `translate3d(${px}px,${py}px,0)`;
-    retTag.textContent = f === null ? '' : `${ft} ft`;
+    retTag.textContent = f === null ? '' : ftText(f);
     if (frameN % 3 === 0) {
-      coord.textContent = `${dms(terrain.proj.lat(pgY), 'N', 'S', true)} ${dms(terrain.proj.lon(px), 'E', 'W', true)}`;
-      if (f !== null) elev.textContent = ft;
+      coord.textContent = `${dms(terrain.cam.lat(py), 'N', 'S', true)} ${dms(terrain.cam.lon(px), 'E', 'W', true)}`;
+      if (f !== null) elev.textContent = f.toLocaleString('en-US');
     }
   }
   if (stationsOn && frameN % 10 === 0) {
     stations.forEach((s) => {
-      const r = s.getBoundingClientRect();
+      const c = pinCenter(s);
       const b = $(`[data-bm="${s.dataset.id}"]`, s);
-      const f = terrain.feet(r.left + 6, r.top + 6 + scrollY);
-      if (b && f !== null) b.textContent = `${f.toLocaleString('en-US')} ft`;
+      const f = terrain.feet(c.x, c.y);
+      if (b && f !== null) b.textContent = ftText(f);
     });
   }
 };
@@ -183,13 +308,29 @@ window.addEventListener('pointerdown', (e) => {
 });
 
 /* ------------------------------------------------------------------ scroll */
+// Text blocks the map should quiet down behind: the visible ones, biggest overlap first.
+const QUIET = '.intro,.index,.collar,.sec-head,.proj-text,.proj-fig,.role-card,.traverse,.portrait,.about-text,.edu,.skills,.mailrow,.out';
+const quietEls = $$(QUIET);
+let quietRects: DOMRect[] = [];
+function quiet() {
+  const H = innerHeight;
+  const shown = (r: DOMRect) => (Math.min(r.bottom, H) - Math.max(r.top, 0)) * r.width;
+  const vis = quietEls
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.bottom > 0 && r.top < H)
+    .sort((a, b) => shown(b) - shown(a));
+  quietRects = vis;
+  terrain.setMasks(vis);
+}
+
 function onScroll() {
-  terrain.scroll = scrollY;
-  terrain.dim = Math.min(1, Math.max(0, (scrollY - innerHeight * 0.3) / (innerHeight * 0.55)));
+  quiet();
+  // On phones the text spans the whole width, so the map sits a little quieter behind it.
+  const quietMax = innerWidth < 860 ? 1.5 : 1;
+  terrain.dim = quietMax * Math.min(1, Math.max(0, (scrollY - innerHeight * 0.3) / (innerHeight * 0.55)));
   terrain.invalidate();
-  atlas.scroll = scrollY;
   atlas.dim = terrain.dim;
-  atlas.request();
+  if (!caseOpen) updateCamera();
   head.classList.toggle('solid', scrollY > 8);
 }
 addEventListener('scroll', onScroll, { passive: true });
@@ -205,6 +346,11 @@ function setActive(id: string | null) {
   $$('[data-id]', hero).forEach((el) => el.classList.toggle('on', el.dataset.id === id));
   if (!id) lead.setAttribute('d', '');
 }
+/** The exact centre of a map dot on screen (the button around it is padded in compact mode). */
+function pinCenter(st: HTMLElement) {
+  const p = $('.pin', st).getBoundingClientRect();
+  return { x: p.left + p.width / 2, y: p.top + p.height / 2 };
+}
 function drawLeader() {
   if (!active || !stationsOn) return;
   const row = rows.find((r) => r.dataset.id === active);
@@ -212,9 +358,9 @@ function drawLeader() {
   if (!row || !st) return;
   const h = hero.getBoundingClientRect();
   const r = row.getBoundingClientRect();
-  const s = st.getBoundingClientRect();
-  const x1 = s.left - h.left + 6,
-    y1 = s.top - h.top + 6;
+  const c = pinCenter(st);
+  const x1 = c.x - h.left,
+    y1 = c.y - h.top;
   const x2 = r.left - h.left,
     y2 = r.top - h.top + r.height / 2;
   const cx = (x1 + x2) / 2;
@@ -307,8 +453,17 @@ function movePeek() {
   const w = peek.offsetWidth,
     h = peek.offsetHeight;
   if (hovering) peekY = py;
-  const tx = index.getBoundingClientRect().left - w - 28,
-    ty = Math.min(innerHeight - h - 16, Math.max(80, peekY - h / 2));
+  const tx = index.getBoundingClientRect().left - w - 28;
+  let ty = Math.min(innerHeight - h - 16, Math.max(80, peekY - h / 2));
+  // Opened from a map dot: sit above or below that dot instead of on top of it.
+  const st = stationsOn && stations.find((s) => s.dataset.id === peekId && s.classList.contains('on'));
+  if (st) {
+    const c = pinCenter(st);
+    const pin = { x: c.x, t: c.y - 20, b: c.y + 28 };
+    if (pin.x > tx - 8 && pin.x < tx + w + 8 && pin.b > ty && pin.t < ty + h) {
+      ty = pin.t - h >= 80 && (c.y > innerHeight / 2 || pin.b + h > innerHeight - 16) ? pin.t - h : pin.b;
+    }
+  }
   const k = reduce ? 1 : 0.16;
   const nx = pkx + (tx - pkx) * k;
   pvx = nx - pkx;
@@ -510,14 +665,17 @@ function open(id: string) {
   outside.forEach((o) => o.setAttribute('inert', ''));
   if (motion) {
     const R = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y));
-    sheet.animate(
-      [{ clipPath: `circle(0px at ${origin.x}px ${origin.y}px)` }, { clipPath: `circle(${R}px at ${origin.x}px ${origin.y}px)` }],
-      {
-        duration: 720,
-        easing: 'cubic-bezier(.7,0,.2,1)',
-      },
-    );
-  }
+    sheet
+      .animate(
+        [{ clipPath: `circle(0px at ${origin.x}px ${origin.y}px)` }, { clipPath: `circle(${R}px at ${origin.x}px ${origin.y}px)` }],
+        {
+          duration: 720,
+          easing: 'cubic-bezier(.7,0,.2,1)',
+        },
+      )
+      .finished.then(() => caseOpen && html.classList.add('case-solo'))
+      .catch(() => {});
+  } else html.classList.add('case-solo');
   const h = $(`#cs-h-${id}`);
   h.setAttribute('tabindex', '-1');
   h.focus({ preventScroll: true });
@@ -526,6 +684,7 @@ function open(id: string) {
 async function close(toHash: string) {
   if (!caseOpen) return;
   caseOpen = null;
+  html.classList.remove('case-solo');
   if (motion) {
     const R = Math.hypot(innerWidth, innerHeight);
     await sheet
@@ -546,6 +705,19 @@ async function close(toHash: string) {
   else scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
   lastFocus?.focus({ preventScroll: true });
 }
+
+// Behind an open case study the map keeps going: reading down the write-up zooms the camera
+// slowly in toward the middle of the screen.
+sheet.addEventListener(
+  'scroll',
+  () => {
+    if (!caseOpen || !stops.length) return;
+    const f = sheet.scrollTop / Math.max(1, sheet.scrollHeight - sheet.clientHeight);
+    const base = cameraAt(stops, savedY, reduce).cam;
+    updateCamera(zoomAbout(base, innerWidth * 0.5, innerHeight * 0.5, Math.pow(2, f * 1.5)));
+  },
+  { passive: true },
+);
 
 function route() {
   const m = location.hash.match(/^#work\/([\w-]+)$/);

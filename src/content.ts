@@ -37,7 +37,7 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/ntonoyan/',
   linkedinHandle: 'ntonoyan',
   resume: 'Narek-Tonoyan-Resume.pdf',
-  lede: 'CS junior at UNLV, graduating in 2028. I co-founded Gagamba UAS, a window-cleaning drone startup, and lead its software team. On the side I build web apps, including the online store for my family’s soap business.',
+  lede: 'I’m a B.S. of Computer Science student at UNLV, expecting to graduate in 2028. I co-founded Gagamba UAS and am currently leading its software team. When I have a second, I build websites, AI pipelines, and help run the online store for my family’s soap business. Thank you for checking this out!',
 };
 
 const shot = (src: string, alt: string, caption: string, w = 1600, h = 1000): Img => ({ src: `img/${src}`, alt, caption, w, h });
@@ -141,7 +141,7 @@ export const projects: Project[] = [
     when: 'Jul 2026 – now',
     role: 'Built for Gagamba UAS',
     team: 'Gagamba UAS',
-    stack: ['Python', 'PyTorch', 'YOLO26', 'Segment Anything (SAM)', 'ByteTrack', 'TensorRT', 'ROS 2', 'Label Studio'],
+    stack: ['Python', 'PyTorch', 'YOLO26', 'ByteTrack', 'TensorRT', 'ROS 2', 'Label Studio'],
     tags: ['PyTorch', 'YOLO26', 'TensorRT'],
     links: [],
     cover: 'pipeline',
@@ -156,7 +156,7 @@ export const projects: Project[] = [
       {
         title: 'Models',
         body: [
-          'Window defects don’t look alike, so I matched each one to the task that fits it: YOLO26 object detection for localized grime, Segment Anything (SAM) for the edges of each pane, and a patch-grid classifier for haze spread across the glass.',
+          'Window defects don’t look alike, so I matched each one to the task that fits it: YOLO26 nano object detection for localized grime, YOLO26 nano-seg segmentation for the edges of each pane, and a patch-grid classifier for haze spread across the glass.',
         ],
       },
       {
@@ -423,7 +423,7 @@ export const skills: { group: string; items: string[] }[] = [
   { group: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'C/C++', 'SQL', 'HTML/CSS'] },
   { group: 'Web', items: ['React', 'Next.js', 'Node.js', 'Tailwind CSS', 'shadcn/ui', 'Stripe', 'jsPDF'] },
   { group: 'Data', items: ['PostgreSQL', 'Supabase'] },
-  { group: 'ML & vision', items: ['PyTorch', 'YOLO26', 'Segment Anything (SAM)', 'ByteTrack', 'TensorRT', 'ROS 2', 'Label Studio'] },
+  { group: 'ML & vision', items: ['PyTorch', 'YOLO26', 'ByteTrack', 'TensorRT', 'ROS 2', 'Label Studio'] },
   { group: 'Infrastructure', items: ['Docker', 'Linux', 'nginx', 'DigitalOcean', 'Vercel', 'Git/GitHub'] },
 ];
 

@@ -764,6 +764,10 @@ html.past-hero .hud {
   display: block;
   white-space: nowrap;
 }
+.mark .nick {
+  color: var(--ink-2);
+  font-weight: 500;
+}
 #hero-name .nick {
   font-size: 0.64em;
   color: var(--ink-2);
@@ -1820,6 +1824,13 @@ html.motion .traverse.in .tr:nth-child(7) .bar {
 }
 .foot .tl {
   font-size: var(--fs-0);
+}
+/* the sign-off, in Armenian: the site's fonts have no Armenian, so it uses the system's */
+.foot .wm {
+  margin-left: 0.9em;
+  font-family: system-ui, 'Segoe UI', 'Noto Sans Armenian', Sylfaen, sans-serif;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- toast */

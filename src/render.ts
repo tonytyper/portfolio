@@ -47,7 +47,7 @@ export function pipelineSvg(uid: string) {
       <rect class="detl" x="${x + g.dx}" y="${y + g.dy - 20}" width="92" height="20"/><text class="detx" x="${x + g.dx + 6}" y="${y + g.dy - 5}">grime ${g.conf}</text>`;
     })
     .join('');
-  // SAM pane edges (slightly irregular quads)
+  // segmented pane edges (slightly irregular quads)
   const edges = [
     [0, 1],
     [1, 0],
@@ -80,9 +80,9 @@ export function pipelineSvg(uid: string) {
   steps.forEach(([t, s], i) => {
     if (i === 2) {
       right += `<rect class="box" x="${sx}" y="${sy}" width="${sw}" height="132"/>
-      <text class="bx" x="${sx + 18}" y="${sy + 34}"><tspan class="kt">YOLO26</tspan> grime boxes</text>
-      <text class="bx" x="${sx + 18}" y="${sy + 72}"><tspan class="ko">SAM</tspan> pane edges</text>
-      <text class="bx" x="${sx + 18}" y="${sy + 110}"><tspan class="ks">Patch grid</tspan> haze</text>`;
+      <text class="bx" x="${sx + 18}" y="${sy + 34}"><tspan class="kt">YOLO26 nano</tspan> grime boxes</text>
+      <text class="bx" x="${sx + 18}" y="${sy + 72}"><tspan class="ko">YOLO26 nano-seg</tspan> pane edges</text>
+      <text class="bx" x="${sx + 18}" y="${sy + 110}"><tspan class="ks">Patch-grid</tspan> haze classifier</text>`;
       sy += 132;
     } else {
       right += `<rect class="box" x="${sx}" y="${sy}" width="${sw}" height="70"/><text class="bt" x="${sx + 18}" y="${sy + 30}">${esc(t)}</text><text class="bs" x="${sx + 18}" y="${sy + 54}">${esc(s)}</text>`;
@@ -115,7 +115,7 @@ const links = (p: Project, cls = 'tl') => p.links.map((l) => ext(l.href, l.label
 function head() {
   return `<a class="skip" href="#work">Skip to projects</a>
 <header class="site-head" id="head">
-  <a class="mark" href="#top" aria-label="${esc(person.full)}, back to top">Narek Tonoyan</a>
+  <a class="mark" href="#top" aria-label="${esc(person.full)}, back to top"><span>${person.first} <span class="nick">(${person.nick})</span> ${person.last}</span></a>
   ${hud()}
   <nav class="nav" id="nav" aria-label="Main">
     <a href="#work" data-nav="work">Work</a><a href="#experience" data-nav="experience">Experience</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a>
@@ -271,7 +271,7 @@ function about() {
     <figure class="portrait" id="portrait"><div class="ph"><img class="ph-base" src="img/tony.webp" alt="Portrait of Narek (Tony) Tonoyan, smiling, in a black button-up shirt." width="900" height="1349" loading="lazy" decoding="async"><img class="ph-color" src="img/tony.webp" alt="" width="900" height="1349" loading="lazy" decoding="async" aria-hidden="true"></div></figure>
     <div class="about-text">
       <p class="big">I like taking something messy and making it clear, both for the people who use it and for whoever works on the code after me.</p>
-      <p>Most of my work is in TypeScript with React, Next.js and Supabase, and lately a lot of Python for computer vision. I use AI tools like most students, but I don’t ship anything I haven’t read, because code nobody understands is impossible to debug later.</p>
+      <p>Most of my work is in TypeScript with React, Next.js and Supabase, and lately a lot of Python for computer vision. I use AI tools for efficiency, but nothing ships without my own quality assurance on the code, because code nobody understands is impossible to debug later.</p>
       <p>So far I’ve built on small teams. Next I want to see how a bigger one keeps code clear when far more people touch it.</p>
       <div class="edu">
         <h3>${esc(education.school)}</h3>
@@ -309,7 +309,7 @@ function contact() {
 }
 
 function footer() {
-  return `<footer class="foot"><p>© 2026 ${esc(person.full)}</p><p class="credit">Elevation from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>, borders from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></p><p><a class="tl" href="https://github.com/tonytyper/portfolio" target="_blank" rel="noopener">Source on GitHub${icon('out')}</a></p></footer>`;
+  return `<footer class="foot"><p>© 2026 ${esc(person.full)} <span class="wm" lang="hy">Լա՞վ ես, ապե։</span></p><p class="credit">Elevation from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>, borders from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></p><p><a class="tl" href="https://github.com/tonytyper/portfolio" target="_blank" rel="noopener">Source on GitHub${icon('out')}</a></p></footer>`;
 }
 
 /* ---------------- case studies ---------------- */

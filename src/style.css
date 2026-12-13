@@ -1024,6 +1024,7 @@ main {
   padding: clamp(88px, 12vw, 160px) var(--pad) 0;
 }
 .sec-head {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 34em);
   justify-content: space-between;
@@ -1031,8 +1032,52 @@ main {
   gap: 24px 48px;
   padding-bottom: 22px;
   margin-bottom: clamp(36px, 5vw, 64px);
-  border-bottom: 1px solid var(--line);
   counter-increment: sec;
+}
+/* the section's rule, drawn as its own line so it can be surveyed across */
+.sec-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left;
+}
+.sec-head h2 {
+  clip-path: inset(-0.25em -0.25em -0.35em -0.25em);
+}
+
+/* Moving into a new section: the rule is surveyed across from the left, the title rises out
+   of it and the line beside it follows, while the map flies to the section's place. */
+html.motion:not(.failsafe) .sec-head[data-rise]:not(.in) {
+  opacity: 1;
+  transform: none;
+}
+html.motion:not(.failsafe) .sec-head:not(.in)::after {
+  transform: scaleX(0);
+}
+html.motion:not(.failsafe) .sec-head:not(.in) h2 {
+  clip-path: inset(-0.25em -0.25em 100% -0.25em);
+  transform: translateY(0.45em);
+}
+html.motion:not(.failsafe) .sec-head:not(.in) p {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.sec-head.in::after {
+  transition: transform 1.3s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.sec-head.in h2 {
+  transition:
+    clip-path 0.95s var(--ease) 0.12s,
+    transform 0.95s var(--ease) 0.12s;
+}
+.sec-head.in p {
+  transition:
+    opacity 0.8s var(--ease) 0.45s,
+    transform 0.9s var(--ease) 0.45s;
 }
 .sec-head h2 {
   font-size: var(--fs-6);

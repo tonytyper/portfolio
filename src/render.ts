@@ -187,7 +187,7 @@ function work() {
     )
     .join('');
   return `<section class="sec" id="work" aria-labelledby="work-h">
-  <div class="sec-head"><h2 id="work-h" data-decode>Work</h2></div>
+  <div class="sec-head" data-rise><h2 id="work-h" data-decode>Work</h2></div>
   <div class="projs">${items}</div>
 </section>`;
 }
@@ -242,7 +242,7 @@ function experienceSec(nowISO: string) {
     )
     .join('');
   return `<section class="sec" id="experience" aria-labelledby="exp-h">
-  <div class="sec-head"><h2 id="exp-h" data-decode>Experience</h2></div>
+  <div class="sec-head" data-rise><h2 id="exp-h" data-decode>Experience</h2></div>
   ${traverseHtml(nowISO)}
   <div class="roles">${roles}
     <aside class="role-card lead-card" aria-labelledby="lead-h"><header><h3 id="lead-h">Leadership</h3></header>
@@ -266,7 +266,7 @@ function about() {
     )
     .join('');
   return `<section class="sec" id="about" aria-labelledby="about-h">
-  <div class="sec-head"><h2 id="about-h" data-decode>About</h2></div>
+  <div class="sec-head" data-rise><h2 id="about-h" data-decode>About</h2></div>
   <div class="about">
     <figure class="portrait" id="portrait"><div class="ph"><img class="ph-base" src="img/tony.webp" alt="Portrait of Narek (Tony) Tonoyan, smiling, in a black button-up shirt." width="900" height="1349" loading="lazy" decoding="async"><img class="ph-color" src="img/tony.webp" alt="" width="900" height="1349" loading="lazy" decoding="async" aria-hidden="true"></div></figure>
     <div class="about-text">
@@ -295,7 +295,7 @@ function about() {
 /* ---------------- contact + footer ---------------- */
 function contact() {
   return `<section class="sec contact" id="contact" aria-labelledby="contact-h">
-  <div class="sec-head"><h2 id="contact-h" data-decode>Contact</h2><p>Looking for full-stack and AI/ML software engineering internships.</p></div>
+  <div class="sec-head" data-rise><h2 id="contact-h" data-decode>Contact</h2><p>Looking for full-stack and AI/ML software engineering internships.</p></div>
   <div class="mailrow">
     <a class="mail" href="mailto:${esc(person.email)}">${esc(person.email)}</a>
     <button class="btn copy" type="button" data-copy="${esc(person.email)}"><span>Copy</span></button>

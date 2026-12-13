@@ -238,7 +238,11 @@ function contourText(ky: number) {
 }
 function hudUpdate(cam: Projection) {
   html.classList.toggle('past-hero', scrollY > heroEnd - innerHeight * 0.35);
-  hudPlace.textContent = flightName;
+  // arriving somewhere new: the place name resolves like a survey reading
+  if (hudPlace.textContent !== flightName) {
+    hudPlace.textContent = flightName;
+    if (motion && html.classList.contains('past-hero')) decode(hudPlace, { duration: 600 });
+  }
   const fx = innerWidth < 860 ? innerWidth * 0.5 : innerWidth * 0.66;
   hudLL.textContent = `${dms(cam.lat(innerHeight * 0.55), 'N', 'S')} ${dms(cam.lon(fx), 'E', 'W')}`;
   const t = contourText(cam.ky);

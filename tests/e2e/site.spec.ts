@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const errors = (page: Page) => {
+  const list: string[] = [];
+  page.on('pageerror', (e) => list.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && list.push(m.text()));
+  return list;
+};
+
+test('loads cleanly with the name, projects and contact', async ({ page }) => {
+  const errs = errors(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Narek (Tony) Tonoyan' })).toBeVisible();
+  await expect(page.locator('#index .row')).toHaveCount(5);
+  await expect(page.locator('a.mail')).toHaveAttribute('href', /^mailto:/);
+  await page.waitForTimeout(1500);
+  expect(errs).toEqual([]);
+});
+
+test('a project opens as a case study and Escape closes it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#index .row[data-id="ochar"]').click();
+  await expect(page).toHaveURL(/#work\/ochar$/);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#cs-ochar')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#case')).toBeHidden();
+});
+
+test('case studies link to each other and back', async ({ page }) => {
+  await page.goto('/#work/gagamba');
+  await expect(page.locator('#cs-gagamba')).toBeVisible();
+  await page.locator('#cs-gagamba .cs-next a').click();
+  await expect(page).toHaveURL(/#work\/defects$/);
+  await expect(page.locator('#cs-defects')).toBeVisible();
+  await page.locator('#case-back').click();
+  await expect(page.locator('#case')).toBeHidden();
+});
+
+test.describe('desktop only', () => {
+  test.skip(({ isMobile }) => isMobile, 'the map dots and readout need a mouse');
+
+  test('clicking a map dot does what hovering its project does', async ({ page }) => {
+    await page.goto('/');
+    const dot = page.locator('.station[data-id="asa"]');
+    await expect(dot).toBeVisible({ timeout: 8000 });
+    await dot.click();
+    await page.mouse.move(5, 500); // move away: the state should stay pinned
+    await expect(page.locator('#index .row[data-id="asa"]')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#peek')).toHaveClass(/\bon\b/);
+    await dot.click(); // second click opens the write-up
+    await expect(page).toHaveURL(/#work\/asa$/);
+  });
+
+  test('the readout reports real elevation under the cursor', async ({ page }) => {
+    await page.goto('/');
+    const dot = page.locator('.station').first();
+    await expect(dot).toBeVisible({ timeout: 8000 });
+    const box = (await dot.boundingBox())!;
+    await page.mouse.move(box.x - 60, box.y + 40);
+    await expect(page.locator('#elev')).toHaveText(/^-?[\d,]+$/);
+    await expect(page.locator('#ret-tag')).toHaveText(/ft$/, { timeout: 8000 });
+  });
+});
+
+test.describe('mobile only', () => {
+  test.skip(({ isMobile }) => !isMobile, 'menu is collapsed only on small screens');
+
+  test('the menu opens and jumps to a section', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('link', { name: 'contact' }).click();
+    await expect(page.locator('#contact')).toBeInViewport();
+  });
+});
+
+test('reduced motion shows everything at once', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:4173/');
+  await expect(page.locator('.lede')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#role')).toHaveText('Full-stack & AI engineer in Las Vegas, NV');
+  await ctx.close();
+});

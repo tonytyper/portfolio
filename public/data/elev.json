@@ -1,0 +1,26 @@
+{
+  "offset": 11000,
+  "scale": 1,
+  "grids": [
+    {
+      "name": "detail",
+      "file": "elev-detail.webp",
+      "w": 640,
+      "h": 560,
+      "lon0": -125,
+      "lon1": -109,
+      "lat0": 45,
+      "lat1": 31
+    },
+    {
+      "name": "wide",
+      "file": "elev-wide.webp",
+      "w": 640,
+      "h": 736,
+      "lon0": -150,
+      "lon1": -70,
+      "lat0": 56,
+      "lat1": -36
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 // Live topographic map drawn in one full-screen WebGL2 fragment shader (shaders/terrain.frag.glsl).
-// The map lives in page coordinates, so it scrolls with the page like one long sheet.
-// Contours follow real elevation; the cursor raises a summit and clicks send out a survey ping.
+// The map is seen through a camera (a Projection in screen pixels) that main.ts flies between
+// real places as the page scrolls. Contours follow real elevation, generalised to the zoom;
+// the cursor brightens the lines near it a little and clicks pass a ring of light along them.
 import FS from './shaders/terrain.frag.glsl?raw';
 import { Projection, LAS_VEGAS } from './nevada';
-import { elevationAt, type ElevationData, type Grid } from './elevation';
+import { elevationAt, fadeOf, pyramid, zoomWeight, type ElevationData, type GridName, type Level } from './elevation';
+import { interval } from './camera';
 
 const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
@@ -11,40 +13,50 @@ in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const UNIFORMS = [
   'uRes',
   'uDpr',
-  'uScroll',
+  'uCam',
+  'uIv',
+  'uFr',
   'uMouse',
-  'uPeak',
+  'uLens',
   'uReveal',
   'uDim',
   'uMask',
   'uPing',
-  'uProj',
   'uHasE',
   'uLV',
-  'uDet',
-  'uWide',
-  'uDetB',
-  'uWideB',
-  'uDetS',
-  'uWideS',
+  'uT0',
+  'uT1',
+  'uT2',
+  'uB0',
+  'uB1',
+  'uB2',
+  'uF',
+  'uL',
+  'uOn',
 ] as const;
 
-type Ping = { x: number; y: number; t0: number; amp: number };
+/** Texture unit for each grid, finest first (matches uT0..uT2 in the shader). */
+const SLOT: Record<GridName, 0 | 1 | 2> = { metro: 0, detail: 1, wide: 2 };
+
+type Ping = { lon: number; lat: number; t0: number; amp: number };
 
 export class Terrain {
   private gl: WebGL2RenderingContext | null;
   private U: Partial<Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>> = {};
   readonly ok: boolean;
-  proj = new Projection();
+  /** The camera, in screen pixels. */
+  cam = new Projection();
   private elev: ElevationData | null = null;
-  private masks = new Float32Array(20);
+  private masks = new Float32Array(32);
+  private top = [0, 0, 0];
+  private fade = [0, 0, 0];
   private pings: Ping[] = [];
   private mx = -1e5;
   private my = -1e5;
   private tx = -1e5;
   private ty = -1e5;
-  private peak = 0;
-  private tpeak = 0;
+  private lens = 0;
+  private tlens = 0;
   private reveal = 0;
   private revealing = false;
   private dpr = 1;
@@ -53,7 +65,6 @@ export class Terrain {
   private dirty = true;
   private last = performance.now();
   dim = 0;
-  scroll = 0;
   onFrame: (() => void) | null = null;
 
   constructor(
@@ -89,35 +100,51 @@ export class Terrain {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     for (const n of UNIFORMS) this.U[n] = gl.getUniformLocation(prog, n);
-    gl.uniform1i(this.U.uDet!, 0);
-    gl.uniform1i(this.U.uWide!, 1);
+    gl.uniform1i(this.U.uT0!, 0);
+    gl.uniform1i(this.U.uT1!, 1);
+    gl.uniform1i(this.U.uT2!, 2);
+    // Every unit needs a float texture bound even before its grid arrives.
+    for (let i = 0; i < 3; i++) this.upload(i, [{ w: 1, h: 1, m: new Float32Array(1) }]);
     return true;
   }
 
-  /** Hand over the elevation grids; the map develops once they are on the GPU. */
+  /** One grid and its smoothed pyramid as the levels of a float texture. */
+  private upload(unit: number, levels: Level[]) {
+    const gl = this.gl!;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    // Full 32-bit floats read with texelFetch: exact heights, no filtering.
+    levels.forEach((l, i) => gl.texImage2D(gl.TEXTURE_2D, i, gl.R32F, l.w, l.h, 0, gl.RED, gl.FLOAT, l.m));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, 0);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, levels.length - 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  /** Hand over elevation grids (call again as more arrive); the map develops on the first call. */
   setElevation(data: ElevationData) {
-    this.elev = data;
+    const first = !this.elev;
+    const kept = (this.elev?.grids ?? []).filter((g) => !data.grids.some((n) => n.name === g.name));
+    this.elev = { grids: [...kept, ...data.grids] };
     const gl = this.gl;
-    if (gl) {
-      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      data.grids.forEach((g, i) => {
-        const t = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0 + i);
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, g.img);
-        for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      });
-      const box = (g: Grid) => [g.lon0, g.lat0, g.lon1, g.lat1] as const;
-      gl.uniform4f(this.U.uDetB!, ...box(data.grids[0]));
-      gl.uniform4f(this.U.uWideB!, ...box(data.grids[1]));
-      gl.uniform2f(this.U.uDetS!, data.grids[0].w, data.grids[0].h);
-      gl.uniform2f(this.U.uWideS!, data.grids[1].w, data.grids[1].h);
+    if (gl && this.ok) {
+      for (const g of data.grids) {
+        const i = SLOT[g.name];
+        const levels = pyramid(g);
+        this.upload(i, levels);
+        this.top[i] = levels.length - 1;
+        this.fade[i] = fadeOf(g);
+        gl.uniform4f(this.U[`uB${i}`]!, g.lon0, g.lat0, g.lon1, g.lat1);
+      }
+      gl.uniform3f(this.U.uF!, this.fade[0], this.fade[1], this.fade[2]);
+      gl.uniform3f(this.U.uL!, this.top[0], this.top[1], this.top[2]);
       gl.uniform1f(this.U.uHasE!, 1);
     }
-    this.startReveal();
+    if (first) this.startReveal();
+    this.dirty = true;
   }
 
   /** Start the intro without data (load failed or slow); the shader uses a stand-in field. */
@@ -137,31 +164,36 @@ export class Terrain {
     this.dirty = true;
   }
 
-  setProjection(h: number, lvx: number, lvy: number) {
-    this.proj.fit(h, lvx, lvy);
+  setCamera(p: Projection) {
+    if (p.ox === this.cam.ox && p.oy === this.cam.oy && p.ky === this.cam.ky) return;
+    this.cam = p;
     this.dirty = true;
   }
 
-  /** Page-coordinate rects where contours fade so text stays legible. */
-  setMasks(rects: DOMRect[]) {
-    this.masks.fill(-1e5);
-    rects.slice(0, 5).forEach((r, i) => this.masks.set([r.left, r.top + scrollY, r.right, r.bottom + scrollY], i * 4));
+  /** Screen rects (up to 8) where contours fade so the text on top stays legible. */
+  setMasks(rects: { left: number; top: number; right: number; bottom: number }[]) {
+    const next = new Float32Array(32).fill(-1e5);
+    rects.slice(0, 8).forEach((r, i) => next.set([r.left, r.top, r.right, r.bottom], i * 4));
+    if (next.every((v, i) => v === this.masks[i])) return;
+    this.masks = next;
     this.dirty = true;
   }
 
+  /** Cursor in screen pixels; `on` when it is over open map. */
   pointer(x: number, y: number, on: boolean) {
     this.tx = x;
-    this.ty = y + scrollY;
-    this.tpeak = on ? 1 : 0;
+    this.ty = y;
+    this.tlens = on ? 1 : 0;
     if (this.mx < -1e4) {
-      this.mx = this.tx;
-      this.my = this.ty;
+      this.mx = x;
+      this.my = y;
     }
     this.dirty = true;
   }
 
+  /** A ring of light from a screen point; it stays pinned to that spot on the ground. */
   ping(x: number, y: number) {
-    this.pings.push({ x, y: y + scrollY, t0: performance.now(), amp: 1 });
+    this.pings.push({ lon: this.cam.lon(x), lat: this.cam.lat(y), t0: performance.now(), amp: 1 });
     if (this.pings.length > 4) this.pings.shift();
     this.dirty = true;
   }
@@ -170,15 +202,15 @@ export class Terrain {
     this.dirty = true;
   }
 
-  /** Real ground elevation in meters at a page point (null until the data loads). */
-  meters(x: number, py: number): number | null {
+  /** Real ground elevation in meters at a screen point (null until the data loads). */
+  meters(x: number, y: number): number | null {
     if (!this.elev) return null;
-    return elevationAt(this.elev, this.proj.lon(x), this.proj.lat(py));
+    return elevationAt(this.elev, this.cam.lon(x), this.cam.lat(y), this.cam.ky);
   }
 
   /** Real ground elevation in feet, rounded to 10. */
-  feet(x: number, py: number): number | null {
-    const m = this.meters(x, py);
+  feet(x: number, y: number): number | null {
+    const m = this.meters(x, y);
     return m === null ? null : Math.round((m * 3.28084) / 10) * 10;
   }
 
@@ -190,14 +222,15 @@ export class Terrain {
       this.reveal = Math.min(1, this.reveal + dt / 2.6);
       busy = true;
     }
-    const k = 1 - Math.exp(-dt * (this.reduce ? 40 : 7));
+    const k = 1 - Math.exp(-dt * (this.reduce ? 40 : 9));
     if (Math.abs(this.tx - this.mx) + Math.abs(this.ty - this.my) > 0.3) {
       this.mx += (this.tx - this.mx) * k;
       this.my += (this.ty - this.my) * k;
       busy = true;
     }
-    if (Math.abs(this.tpeak - this.peak) > 0.002) {
-      this.peak += (this.tpeak - this.peak) * (1 - Math.exp(-dt * 3));
+    const kf = 1 - Math.exp(-dt * 5);
+    if (Math.abs(this.tlens - this.lens) > 0.002) {
+      this.lens += (this.tlens - this.lens) * kf;
       busy = true;
     }
     this.pings = this.pings.filter((p) => (now - p.t0) / 1000 < 1.8);
@@ -210,21 +243,25 @@ export class Terrain {
 
   private draw(now: number) {
     const gl = this.gl!,
-      U = this.U;
-    const ease = 1 - Math.pow(1 - this.reveal, 2.4);
+      U = this.U,
+      cam = this.cam;
+    const iv = interval(cam.ky);
+    const w = (n: GridName) => (this.elev?.grids.some((g) => g.name === n) ? zoomWeight(n, cam.ky) : 0);
+    gl.uniform3f(U.uOn!, w('metro'), w('detail'), w('wide'));
     gl.uniform2f(U.uRes!, this.w, this.h);
     gl.uniform1f(U.uDpr!, this.dpr);
-    gl.uniform1f(U.uScroll!, this.scroll);
+    gl.uniform3f(U.uCam!, cam.ox, cam.oy, cam.ky);
+    gl.uniform1f(U.uIv!, iv.fine);
+    gl.uniform1f(U.uFr!, iv.frac);
     gl.uniform2f(U.uMouse!, this.mx, this.my);
-    gl.uniform1f(U.uPeak!, this.peak);
-    gl.uniform1f(U.uReveal!, ease);
+    gl.uniform1f(U.uLens!, this.lens);
+    gl.uniform1f(U.uReveal!, 1 - Math.pow(1 - this.reveal, 2.4));
     gl.uniform1f(U.uDim!, this.dim);
     gl.uniform4fv(U.uMask!, this.masks);
     const pg = new Float32Array(16);
-    this.pings.forEach((p, i) => pg.set([p.x, p.y, (now - p.t0) / 1000, p.amp], i * 4));
+    this.pings.forEach((p, i) => pg.set([cam.x(p.lon), cam.y(p.lat), (now - p.t0) / 1000, p.amp], i * 4));
     gl.uniform4fv(U.uPing!, pg);
-    gl.uniform4f(U.uProj!, this.proj.ox, this.proj.oy, this.proj.kx, this.proj.ky);
-    gl.uniform2f(U.uLV!, this.proj.x(LAS_VEGAS[0]), this.proj.y(LAS_VEGAS[1]));
+    gl.uniform2f(U.uLV!, cam.x(LAS_VEGAS[0]), cam.y(LAS_VEGAS[1]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

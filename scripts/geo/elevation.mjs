@@ -6,7 +6,9 @@
 //
 // Tiles come in Web Mercator. This script resamples them onto a plain lat/lon grid (the
 // projection the site uses), smooths it a little, and packs each height into two 8-bit channels:
-//   value = round((meters + OFFSET) * SCALE), R = value >> 8, G = value & 255.
+//   value = round((meters + offset) * scale), R = value >> 8, G = value & 255.
+// Each grid has its own offset and scale, so the close-up grids keep sub-meter steps
+// (whole-meter steps would show up as terraces in 10 m contours).
 //
 // Usage: node scripts/geo/elevation.mjs   (writes public/data/elev-*.webp and elev.json)
 
@@ -17,14 +19,14 @@ import path from 'node:path';
 
 const OUT = path.resolve('public/data');
 const CACHE = path.resolve('node_modules/.cache/terrain-tiles');
-const OFFSET = 11000;
-const SCALE = 1; // one-meter steps
-
-// Two grids: a sharp one around Nevada for the hero, and a wide one that keeps the
-// map going down the page and out to the sides.
+// Three nested grids. The camera flies from the whole of Nevada (detail) down into the
+// Las Vegas Valley (metro) and back out to the continent (wide). The shader blends from one
+// to the next near their edges.
+//   offset/scale: stored value = (meters + offset) * scale, must stay within 0..65535
 const GRIDS = [
-  { name: 'detail', zoom: 7, lon0: -125, lon1: -109, lat0: 45, lat1: 31, ppd: 40, blur: 1.6 },
-  { name: 'wide', zoom: 5, lon0: -150, lon1: -70, lat0: 56, lat1: -36, ppd: 8, blur: 0.9 },
+  { name: 'metro', zoom: 11, lon0: -116, lon1: -114.4, lat0: 36.65, lat1: 35.75, ppd: 600, blur: 1.2, offset: 1000, scale: 8 },
+  { name: 'detail', zoom: 7, lon0: -125, lon1: -109, lat0: 45, lat1: 31, ppd: 40, blur: 1.6, offset: 6000, scale: 4 },
+  { name: 'wide', zoom: 5, lon0: -150, lon1: -70, lat0: 56, lat1: -36, ppd: 8, blur: 0.9, offset: 11000, scale: 1 },
 ];
 
 /** Separable Gaussian blur in place, so contour lines come out smooth instead of jagged. */
@@ -123,7 +125,8 @@ async function build(g) {
       const e = grid[j * W + i];
       lo = Math.min(lo, e);
       hi = Math.max(hi, e);
-      const v = Math.max(0, Math.min(65535, Math.round((e + OFFSET) * SCALE)));
+      const v = Math.round((e + g.offset) * g.scale);
+      if (v < 0 || v > 65535) throw new Error(`${g.name}: ${Math.round(e)} m does not fit offset ${g.offset}, scale ${g.scale}`);
       const k = (j * W + i) * 3;
       px[k] = v >> 8;
       px[k + 1] = v & 255;
@@ -133,11 +136,12 @@ async function build(g) {
     .webp({ lossless: true, effort: 6 }) // lossless keeps every packed height exact
     .toFile(path.join(OUT, `elev-${g.name}.webp`));
   console.log(`  ${W}x${H}px, ${Math.round(lo)} to ${Math.round(hi)} m`);
-  return { name: g.name, file: `elev-${g.name}.webp`, w: W, h: H, lon0: g.lon0, lon1: g.lon1, lat0: g.lat0, lat1: g.lat1 };
+  const { name, lon0, lon1, lat0, lat1, offset, scale } = g;
+  return { name, file: `elev-${name}.webp`, w: W, h: H, lon0, lon1, lat0, lat1, offset, scale };
 }
 
 await mkdir(OUT, { recursive: true });
 const grids = [];
 for (const g of GRIDS) grids.push(await build(g));
-await writeFile(path.join(OUT, 'elev.json'), JSON.stringify({ offset: OFFSET, scale: SCALE, grids }, null, 2) + '\n');
+await writeFile(path.join(OUT, 'elev.json'), JSON.stringify({ grids }, null, 2) + '\n');
 console.log('wrote public/data/elev.json');

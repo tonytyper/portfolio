@@ -3,9 +3,9 @@
 
 export const LAS_VEGAS: [number, number] = [-115.14, 36.17];
 
-const COS = Math.cos((38.5 * Math.PI) / 180);
+export const COS = Math.cos((38.5 * Math.PI) / 180);
 
-/** Equirectangular projection in page pixels. */
+/** Equirectangular projection to pixels (page pixels for the hero, screen pixels for the camera). */
 export class Projection {
   ox = 0; // page x of lon -120
   oy = 0; // page y of lat 42

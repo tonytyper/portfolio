@@ -1,7 +1,17 @@
 {
-  "offset": 11000,
-  "scale": 1,
   "grids": [
+    {
+      "name": "metro",
+      "file": "elev-metro.webp",
+      "w": 960,
+      "h": 540,
+      "lon0": -116,
+      "lon1": -114.4,
+      "lat0": 36.65,
+      "lat1": 35.75,
+      "offset": 1000,
+      "scale": 8
+    },
     {
       "name": "detail",
       "file": "elev-detail.webp",
@@ -10,7 +20,9 @@
       "lon0": -125,
       "lon1": -109,
       "lat0": 45,
-      "lat1": 31
+      "lat1": 31,
+      "offset": 6000,
+      "scale": 4
     },
     {
       "name": "wide",
@@ -20,7 +32,9 @@
       "lon0": -150,
       "lon1": -70,
       "lat0": 56,
-      "lat1": -36
+      "lat1": -36,
+      "offset": 11000,
+      "scale": 1
     }
   ]
 }

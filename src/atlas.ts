@@ -1,8 +1,7 @@
-// Dim political lines over the terrain: US states, countries and coastlines across the whole
-// page, with Nevada a step brighter. Data comes from scripts/geo/borders.mjs (Natural Earth).
-// Drawn on a fixed 2D canvas from paths cached in page coordinates, so a scroll is one
-// translate and four strokes.
-import type { Projection } from './nevada';
+// Dim political lines over the terrain: US states, countries and coastlines, with Nevada a
+// step brighter. Data comes from scripts/geo/borders.mjs (Natural Earth). Paths are built
+// once in degree space; each frame is one transform (the camera) and four strokes.
+import { COS, type Projection } from './nevada';
 
 type Atlas = { states: number[][]; countries: number[][]; coast: number[][]; nevada: number[] };
 
@@ -18,7 +17,7 @@ export class AtlasLayer {
   /** 0..1, how much of the Nevada border has been drawn (intro). */
   draw = 1;
   dim = 0;
-  scroll = 0;
+  private cam: Projection | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -32,13 +31,13 @@ export class AtlasLayer {
     return !!this.data;
   }
 
-  /** Rebuild the cached paths for a projection (on layout). */
-  project(p: Projection) {
-    if (!this.data) return;
+  /** Build the paths once, in degree space: x = (lon + 120) * cos 38.5°, y = 42 - lat. */
+  private build() {
+    if (!this.data || this.paths) return;
     const line = (path: Path2D, pts: number[]) => {
       for (let i = 0; i < pts.length; i += 2) {
-        const x = p.x(pts[i] / 100),
-          y = p.y(pts[i + 1] / 100);
+        const x = (pts[i] / 100 + 120) * COS,
+          y = 42 - pts[i + 1] / 100;
         if (i === 0) path.moveTo(x, y);
         else path.lineTo(x, y);
       }
@@ -51,12 +50,17 @@ export class AtlasLayer {
     const nevada = new Path2D();
     line(nevada, this.data.nevada);
     nevada.closePath();
-    let len = 0;
     const n = this.data.nevada;
-    for (let i = 2; i < n.length; i += 2)
-      len += Math.hypot(p.x(n[i] / 100) - p.x(n[i - 2] / 100), p.y(n[i + 1] / 100) - p.y(n[i - 1] / 100));
+    let len = 0;
+    for (let i = 2; i < n.length; i += 2) len += Math.hypot(((n[i] - n[i - 2]) / 100) * COS, (n[i + 1] - n[i - 1]) / 100);
     this.nvLen = len;
     this.paths = { states: many(this.data.states), countries: many(this.data.countries), coast: many(this.data.coast), nevada };
+  }
+
+  /** Draw through this camera (screen pixels). */
+  setCamera(p: Projection) {
+    this.cam = p;
+    this.build();
     this.request();
   }
 
@@ -77,26 +81,30 @@ export class AtlasLayer {
   }
 
   private render() {
-    const { ctx, paths } = this;
+    const { ctx, paths, cam } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    if (!paths) return;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, -this.scroll * this.dpr);
-    const fade = 1 - this.dim * 0.5;
+    if (!paths || !cam) return;
+    const k = cam.ky,
+      d = this.dpr;
+    ctx.setTransform(k * d, 0, 0, k * d, cam.ox * d, cam.oy * d);
+    // Borders thin out a little once the camera is down at city level.
+    const fade = (1 - Math.min(1, this.dim) * 0.4) * (k > 1500 ? 0.7 : 1);
+    const px = 1 / k; // one screen pixel in degree space
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = px;
     ctx.setLineDash([]);
-    ctx.strokeStyle = `rgba(244, 222, 200, ${0.12 * fade})`;
+    ctx.strokeStyle = `rgba(244, 222, 200, ${0.07 * fade})`;
     ctx.stroke(paths.coast);
-    ctx.strokeStyle = `rgba(244, 222, 200, ${0.15 * fade})`;
     ctx.stroke(paths.states);
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = `rgba(244, 222, 200, ${0.2 * fade})`;
+    ctx.strokeStyle = `rgba(244, 222, 200, ${0.11 * fade})`;
     ctx.stroke(paths.countries);
-    // Nevada, drawn in during the intro
+    // Nevada, drawn in during the intro. It frames the hero; past the hero it falls back to
+    // about the weight of a state line so it doesn't cut through the sections' text.
     ctx.setLineDash(this.draw < 1 ? [this.nvLen * this.draw, this.nvLen] : []);
-    ctx.lineWidth = 1.25;
-    ctx.strokeStyle = `rgba(250, 226, 200, ${(innerWidth < 640 ? 0.2 : 0.4) * fade})`;
+    ctx.lineWidth = 1.25 * px;
+    const nv = (innerWidth < 640 ? 0.16 : 0.3) * (1 - Math.min(1, this.dim) * 0.55);
+    ctx.strokeStyle = `rgba(250, 226, 200, ${nv * fade})`;
     ctx.stroke(paths.nevada);
   }
 }

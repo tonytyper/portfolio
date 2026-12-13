@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-delegated: Vite + TypeScript, no UI framework, with canvas/WebGL for the pointer-reactive field and plain DOM/CSS for content, so the content stays indexable, fast, and readable without JavaScript. Static output deploys free to GitHub Pages or Vercel. The user said "your call", and wants heavy mouse interaction and animation.
+delegated: Vite 6 + TypeScript (strict), no UI framework. The page is prerendered to static HTML at build time (`src/render.ts`, run from `vite.config.ts`), so content is indexable and readable without JavaScript. A WebGL2 fragment shader draws the map from real elevation data; a 2D canvas draws borders; plain DOM/CSS carries all content. Tooling: Vitest (unit), Playwright (e2e, desktop + mobile), ESLint (typescript-eslint), Prettier, GitHub Actions CI with Lighthouse CI budgets. Node build scripts (sharp, topojson-client, us-atlas, world-atlas) produce the map data. Static output deploys to Vercel or GitHub Pages (not deployed yet). The user said "your call" on stack and asked to "use as many technologies as possible when there's the chance", as long as each one does real work.
 
 ## Users
 
@@ -22,7 +22,7 @@ A personal portfolio for Narek "Tony" Tonoyan that gets him a software engineeri
 
 ## Positioning
 
-He has shipped production software real people use: the site for Gagamba UAS, a drone startup where he is one of two Lead Software Engineers and whose team won first place at UNLV's President's Innovation Challenge; a live storefront with Stripe checkout for his family's soap business; and the live official site for UNLV's Armenian Student Association, on its own domain. These are deployed, used, and maintained, which most intern portfolios full of tutorial clones can't say.
+He has shipped production software real people use: the site for Gagamba UAS, a drone startup he co-founded and where he is Lead Software Engineer, whose team won first place at UNLV's President's Innovation Challenge; a live storefront with Stripe checkout for his family's soap business; and the live official site for UNLV's Armenian Student Association, on its own domain. These are deployed, used, and maintained, which most intern portfolios full of tutorial clones can't say.
 
 ## Operating Context
 
@@ -72,3 +72,56 @@ Confirmed by the user on 2026-12-12 (resume, cover letter, headshot):
 ## Accessibility & Inclusion
 
 WCAG 2.2 AA contrast; full keyboard navigation; `prefers-reduced-motion` gets a calm, fully functional version; pointer effects never hide content; touch devices get equivalent interactions.
+
+## Current Design (as built, 2026-12-12)
+
+Direction: "Survey map" (one of three looks proposed; the user picked it). A dark, warm topographic sheet of Nevada with Las Vegas pinned, projects placed on the map as survey points, and a project index panel beside it.
+
+**Palette** (CSS custom properties in `src/style.css` `:root`): background `#140a07`, surfaces `#1d0f0b` / `#2a150f`, ink `#f5e8da`, secondary ink `#d9bfa6`, muted `#ad8a72`, faint `#6f4b3b`, accent orange `#f08a4b` (buttons, active states, focus), red `#c4462f` (project bars on the timeline), ochre `#d9a35c` (work bars, Dean's List marks). Hairlines are cream at 8%, 15% and 26% alpha. No blue, teal or turquoise anywhere (the user removed it twice).
+
+**Type**: Tektur Variable (squared techno display) for the name, headings, project names and the header mark, always lowercase via CSS. Kode Mono Variable for everything else. Both OFL, self-hosted through Fontsource. Header: mark 17px, nav 15px, Resume button 14px, header height 70px. Smallest text is 11–12px (the detector's floor). The user asked for Motech, Riosark or Proto Mono; all three were rejected for licensing (Motech is personal-use only, Proto Mono is paid, Riosark's free version needs a donation for commercial use and lacks punctuation).
+
+**Hero**: lowercase "narek (tony)" / "tonoyan"; "(tony)" is the same font and weight at 0.64em in `#d9bfa6`. Subtext reads exactly "Full-stack & AI engineer in Las Vegas, NV" and types out with no caret and no prompt. Then a three-sentence lede and four plain-text buttons: Resume (download), GitHub, LinkedIn, Copy email. Right column: "projects" index with five rows (name, status, one line, three tags). Bottom collar: 50 mi scale bar, "Click the map to drop a survey ping", live coordinates and elevation in feet.
+
+**Map**: real elevation from AWS Terrain Tiles, packed into `public/data/elev-detail.webp` (lon −125 to −109, lat 31 to 45, 40 px/degree) and `elev-wide.webp` (lon −150 to −70, lat −36 to 56, 8 px/degree). Contours every 250 m on land with a heavier line every 1000 m, every 750 m under water, and a coastline line at 0 m. Hypsometric tint from oxblood sea to rust highlands, with hillshade from the north-west. Natural Earth state, country (dashed) and coastline borders cover the whole page at 12–20% alpha. Nevada's outline is 40% alpha (20% on phones) and draws itself in on load. The map develops outward from Las Vegas over about 2.6 s. The cursor raises a summit (+1100 m, orange contours), and clicking open map sends a ping ripple. Below the hero the map dims to about half strength. The readout and the dot labels show real ground elevation in feet. There is no "NEVADA" label and no lat/lon grid; only longitude ticks along the top neatline.
+
+**Map dots**: five dots, one per project, placed by fractions of the open band between the intro and the index (`STATION_AT` in `src/main.ts`), not at real coordinates. Hovering a dot or its project row does the same thing: both highlight, a dashed leader line joins them, and a preview card of the project's cover appears left of the index. Clicking a dot pins that state until the next click elsewhere; clicking the pinned dot again opens the write-up. Dots show only when the intro and index sit side by side with enough room (wide desktop).
+
+**Sections**: work (five alternating project blocks with a framed cover, three highlights, stack, "Read more" and live/code links), experience (a timeline from Aug 2024 to Jun 2028 with a cursor scrubber and a dashed "today" line, then role cards and leadership), about (portrait that develops from sepia to color under the cursor, three paragraphs, education card, skills chips that report which projects used each skill), contact (large email with copy button, Resume, LinkedIn and GitHub tiles). Footer credits the map data sources and links the source repo.
+
+**Case studies**: `#work/<id>` opens a full-screen sheet with a circular clip-path reveal from the click point. Each has a summary, role, team, stack, links, cover, plain-titled sections and a gallery. Esc and "Close" return to the page. "Next" cycles projects.
+
+**Motion**: name decodes in 1.7 s (240 ms stagger), headings 1.15 s on scroll, case titles 1.1 s, scramble steps every 60 ms with lowercase glyphs. Blocks rise in on scroll. Reduced motion skips all of it and shows everything at once. An inline head script adds `motion` to `<html>`, and a 3.5 s failsafe reveals everything if the module never runs.
+
+**Breakpoints**: 1240px (tighter hero), 1040px (index moves under the intro in two columns, peek card off), 860px (menu button, single-column projects), 640px (phone: single column, collar hidden, map labels hidden). Short desktop screens (min-width 1041px, max-height 820px) compress the hero so all five index rows fit.
+
+## Direction History
+
+1. First brief: as high-tech and impressive as possible, techy font and colors, fully mouse-interactive, beautiful animation with nothing extra, recruiters must find projects instantly. Targets: full-stack/web and AI/ML/data internships.
+2. Look chosen: Survey map. Changes asked then: more detail with less clutter, remove the "Las Vegas NW quadrangle" header, put "(Tony)" next to Narek, faint Nevada borders behind so it reads as Las Vegas, fully responsive, more interesting, code-like font, animated text, a browner dark mode.
+3. Second round: remove AI-site tells (the status pill, middots, unnecessary descriptions and similar), remove all light blue, use a more niche techy font, slow the scramble so it can be read, make headers and the name lowercase.
+4. Third round: scramble a little faster, "(tony)" bigger and matching the name, bigger header text, remove the triangle-with-dot logo everywhere, subtext "Full-stack & AI engineer in Las Vegas, NV", declutter Nevada, make clicking a map dot do what hovering its project does, a warm dark red/brown/orange palette, contours matching Nevada's real topography, borders continuing across the whole page but dim, and more technologies in the repo.
+
+AI-site tells removed and to keep out: status pills, pulsing dots, blinking carets, terminal `$` prompts, numbered section eyebrows ("01 /"), middot separators (use commas and dashes), uppercase letter-spaced micro labels, glass blur, corner brackets, decorative grid backgrounds, an icon on every button, instructional hint copy ("hover to…"), clever section titles, triangle-and-dot logos, three-item icon fact lists, em dashes in copy.
+
+## Working Agreements
+
+- Nothing goes to GitHub without the owner's explicit approval. Show the exact commit messages first; push only after a yes.
+- Commits are grouped by feature, not one big commit. Messages are short, lowercase and past tense, like "added the styling" or "updated the readme and design notes". No co-author or tool attribution lines, and keep mentions of AI tools out of the repo.
+- Push straight to `main`.
+- The phone number never appears on the site. The transcript is never published; it was used only to check facts. No student ID anywhere.
+- Claim only what is confirmed (see Evidence on Hand). Gagamba's company metrics are the company's, not his. Sin City Saviors is credited to the team with no claims about his part.
+- Copy stays plain: commas and en dashes, no middots, no em dashes (a unit test enforces this).
+- Before calling anything done: `npm run check`, `npm run build`, and `npm run test:e2e` (`PW_CHANNEL=msedge` on Windows).
+
+## Open Items
+
+- Not deployed yet. Choose Vercel or GitHub Pages, then make `og:image` in `index.html` an absolute URL.
+- Lighthouse has not produced a local score: the CLI hung against headless Edge on Windows. The CI `lighthouse` job will report one; read it and tune if performance is under 0.85.
+- Below the hero the map runs into the Pacific south of Nevada, so lower sections show mostly faint ocean contours. Possible fixes: shift the lower page's map window east over Mexico, or accept it.
+- Case studies would be stronger with one honest "what I'd do differently" line each. This needs the owner's input; do not invent it.
+- The resume PDF on the site may include the phone number. The owner should check and decide.
+- Map dot positions are layout fractions, not geographic. They could be tied to real Las Vegas-area coordinates if wanted.
+- Untested on low-end integrated GPUs. The shader does 8 texel fetches plus 4 noise octaves per pixel, with backing resolution capped at 1.25x.
+- The impeccable finish review and DESIGN.md documentation have not been run for the current design.
+

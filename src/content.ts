@@ -39,7 +39,7 @@ export const person = {
   linkedin: 'https://www.linkedin.com/in/ntonoyan/',
   linkedinHandle: 'ntonoyan',
   resume: 'Narek-Tonoyan-Resume.pdf',
-  lede: 'I’m a B.S. of Computer Science student at UNLV, expecting to graduate in 2028. I co-founded Gagamba UAS and am currently leading its software team. When I have a second, I build websites, AI pipelines, and help run the online store for my family’s soap business. Thank you for checking this out!',
+  lede: 'I’m a B.S. of Computer Science student at UNLV, expecting to graduate in 2028. I co-founded Gagamba UAS and am currently leading its software team. When I have a second, I build websites, AI pipelines, and help run the online store for my family’s soap business. Welcome to my portfolio!',
 };
 
 const shot = (src: string, alt: string, caption: string, w = 1600, h = 1000): Img => ({ src: `img/${src}`, alt, caption, w, h });

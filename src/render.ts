@@ -329,12 +329,16 @@ function hud() {
 
 /* ---------------- structured data (schema.org) for search results ---------------- */
 export function structuredData() {
-  const data = {
-    '@context': 'https://schema.org',
+  const site = 'https://tonytonoyan.com/';
+  const me = {
     '@type': 'Person',
+    '@id': `${site}#person`,
     name: 'Narek Tonoyan',
-    alternateName: 'Tony Tonoyan',
-    url: 'https://tonytonoyan.com/',
+    alternateName: ['Tony Tonoyan', 'Narek (Tony) Tonoyan'],
+    givenName: 'Narek',
+    familyName: 'Tonoyan',
+    url: site,
+    image: `${site}img/tony.webp`,
     jobTitle: person.role,
     email: `mailto:${person.email}`,
     address: { '@type': 'PostalAddress', addressLocality: 'Las Vegas', addressRegion: 'NV', addressCountry: 'US' },
@@ -342,6 +346,29 @@ export function structuredData() {
     worksFor: { '@type': 'Organization', name: 'Gagamba UAS', url: 'https://www.gagamba.co' },
     sameAs: [person.github, person.linkedin],
     knowsAbout: skills.flatMap((g) => g.items),
+  };
+  // The WebSite entry gives Google the site name to show in results for a name search.
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${site}#website`,
+        name: 'Tony Tonoyan',
+        alternateName: 'Narek Tonoyan',
+        url: site,
+        publisher: { '@id': `${site}#person` },
+      },
+      {
+        '@type': 'ProfilePage',
+        '@id': `${site}#page`,
+        url: site,
+        name: 'Tony Tonoyan (Narek Tonoyan)',
+        isPartOf: { '@id': `${site}#website` },
+        mainEntity: { '@id': `${site}#person` },
+      },
+      me,
+    ],
   };
   // Escape "<" so the JSON can never close the script tag early.
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;

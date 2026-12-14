@@ -61,10 +61,16 @@ describe('prerendered page', () => {
 });
 
 describe('structured data', () => {
+  const json = structuredData().replace(/^<script[^>]*>|<\/script>$/g, '');
+  const graph: Record<string, unknown>[] = JSON.parse(json)['@graph'];
+  const of = (type: string) => graph.find((n) => n['@type'] === type) as Record<string, unknown>;
+
   it('is valid JSON-LD describing a Person with profile links', () => {
-    const json = structuredData().replace(/^<script[^>]*>|<\/script>$/g, '');
-    const data = JSON.parse(json);
-    expect(data['@type']).toBe('Person');
-    expect(data.sameAs).toEqual(expect.arrayContaining([person.github, person.linkedin]));
+    expect(of('Person').sameAs).toEqual(expect.arrayContaining([person.github, person.linkedin]));
+  });
+
+  it('names the site and the person as Tony Tonoyan for name searches', () => {
+    expect(of('WebSite').name).toBe('Tony Tonoyan');
+    expect(of('Person').alternateName).toContain('Tony Tonoyan');
   });
 });

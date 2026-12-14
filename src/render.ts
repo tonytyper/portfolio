@@ -185,7 +185,7 @@ function experienceSec(nowISO: string) {
   <div class="sec-head" data-rise><h2 id="exp-h" data-decode>Experience</h2></div>
   ${traverseHtml(nowISO)}
   <div class="roles">${roles}
-    <aside class="role-card lead-card" aria-labelledby="lead-h"><header><h3 id="lead-h">Leadership</h3></header>
+    <aside class="role-card lead-card" aria-labelledby="lead-h"><header><h3 id="lead-h">Student organization leadership</h3></header>
       <ul class="plain">${leadership.map((l) => `<li><b>${esc(l.role)}</b><span>${esc(l.org)}</span></li>`).join('')}</ul>
     </aside>
   </div>

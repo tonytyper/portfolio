@@ -58,7 +58,7 @@ public/
   data/                        prebuilt map data (committed)
   img/                         project screenshots, clip posters and portrait (WebP)
   video/                       project clips (H.264 MP4, muted; played only while on screen)
-  Narek-Tonoyan-Resume.pdf, og.png, favicon.svg, robots.txt
+  Narek-Tonoyan-Resume.pdf, og.png, favicon.svg, robots.txt, sitemap.xml
 tests/
   unit/                        Vitest: projection, camera flight, elevation sampling, content rules, rendered HTML
   e2e/                         Playwright: load, case studies, map dots, flight and readout, mobile menu, reduced motion
@@ -112,12 +112,11 @@ Accessibility: WCAG AA contrast, a skip link, full keyboard use, and named contr
 
 ## Deploy
 
-It's a static site, so any static host works.
+Live at [tonytonoyan.com](https://tonytonoyan.com), hosted on Vercel, which builds and deploys every push to `main`. The domain is registered at GoDaddy, with its DNS records pointed at Vercel. Vercel settings: framework preset Vite, build command `npm run build`, output directory `dist`.
 
-- **Vercel:** import the repo. The framework preset is Vite, the build command is `npm run build`, and the output directory is `dist`.
-- **GitHub Pages:** build, then publish `dist/`. Asset paths are relative (`base: './'`), so it works from a project subpath too.
+It's a static site, so any static host works. On GitHub Pages, build and publish `dist/`. Asset paths are relative (`base: './'`), so it also works from a project subpath.
 
-After deploying, change `og:image` in `index.html` to the full URL (for example `https://your-domain/og.png`) so link previews show the image.
+If the domain changes, update it in `index.html` (`og:url`, `og:image`, `canonical`), `src/render.ts` (the Person `url`), `public/robots.txt` and `public/sitemap.xml`.
 
 ## Credits
 

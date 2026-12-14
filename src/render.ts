@@ -334,6 +334,7 @@ export function structuredData() {
     '@type': 'Person',
     name: 'Narek Tonoyan',
     alternateName: 'Tony Tonoyan',
+    url: 'https://tonytonoyan.com/',
     jobTitle: person.role,
     email: `mailto:${person.email}`,
     address: { '@type': 'PostalAddress', addressLocality: 'Las Vegas', addressRegion: 'NV', addressCountry: 'US' },

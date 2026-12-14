@@ -51,9 +51,9 @@ describe('resume', () => {
 
 describe('usedIn', () => {
   it('maps skills to the projects that use them', () => {
-    expect(usedIn('Stripe')).toEqual(['ochar']);
+    expect(usedIn('Stripe')).toEqual(['ochar soap co.']);
     expect(usedIn('TypeScript')).toContain('Gagamba UAS');
-    expect(usedIn('SQL')).toEqual(expect.arrayContaining(['ochar', 'ASA of UNLV']));
+    expect(usedIn('SQL')).toEqual(expect.arrayContaining(['ochar soap co.', 'ASA of UNLV']));
   });
 });
 

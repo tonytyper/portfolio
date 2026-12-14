@@ -80,7 +80,7 @@ export const projects: Project[] = [
     highlights: [
       'Led 5 engineers to ship gagamba.co, the pitch site behind a President’s Innovation Challenge win and 4 business competitions.',
       'Built the client portal and the annotation server, and prototyped the first window detector at 11 ms per frame.',
-      '$40,000 secured in competition funding.',
+      '$25,000+ secured in competition funding.',
     ],
     summary:
       'Gagamba UAS builds autonomous, tetherless drones that clean high-rise windows. I co-founded it in February 2026 and own the software across all four teams: the public site, the client portal, the annotation infrastructure and the first computer-vision models.',
@@ -200,7 +200,7 @@ export const projects: Project[] = [
   },
   {
     id: 'ochar',
-    name: 'ochar',
+    name: 'ochar soap co.',
     short: 'Online store for my family’s handmade soap, with Stripe checkout and live stock.',
     status: 'Live',
     when: 'May – Dec 2026',
@@ -214,7 +214,7 @@ export const projects: Project[] = [
     ],
     cover: shot(
       'ochar-home.webp',
-      'The ochar home page: the headline “Soap, Made Slowly and by Hand.” beside a photo of a boxed bar of soap.',
+      'The ochar soap co. home page: the headline “Soap, Made Slowly and by Hand.” beside a photo of a boxed bar of soap.',
       'ocharsoap.co, home page',
     ),
     highlights: [
@@ -223,7 +223,7 @@ export const projects: Project[] = [
       'Runs with no keys at all, falling back to a built-in catalog and order-by-email.',
     ],
     summary:
-      'ochar is my family’s soap business: every bar is poured, cut and boxed by hand, about ten at a time. I built the whole store, from the catalog to payments to email.',
+      'ochar soap co. is my family’s soap business: every bar is poured, cut and boxed by hand, about ten at a time. I built the whole store, from the catalog to payments to email.',
     sections: [
       {
         title: 'Checkout',
@@ -253,7 +253,7 @@ export const projects: Project[] = [
     gallery: [
       shot(
         'ochar-shop.webp',
-        'The ochar shop page: a grid of soap bars in kraft boxes with names, prices and add-to-cart buttons.',
+        'The ochar soap co. shop page: a grid of soap bars in kraft boxes with names, prices and add-to-cart buttons.',
         'The shop, grouped into for sale, curing and out of stock',
       ),
     ],
@@ -384,7 +384,7 @@ export const experience = [
     tagline: '',
     bullets: [
       'Co-founded an autonomous facade-cleaning drone startup and own the full software stack across 4 teams.',
-      'Part of the founding team that has won $40,000 in competition funding.',
+      'Part of the founding team that has won $25,000+ in competition funding.',
       'Led 5 engineers to ship gagamba.co (Next.js, TypeScript, Tailwind), the pitch asset in a President’s Innovation Challenge win and 4 business competitions.',
       'Prototyped a YOLO26-nano window detector with ByteTrack tracking at 11 ms per frame across 975 frames of flight footage, trained on 41 public images.',
       'Directed a React/TypeScript client portal that draws each facade as a panel grid over 5 condition states and exports 1-click jsPDF reports.',
@@ -462,7 +462,7 @@ export const traverse = {
     { label: 'Gagamba UAS, Lead SWE', start: '2026-02', end: 'now', kind: 'lead', project: 'gagamba' },
     { label: 'Sin City Saviors, hackathon', start: '2026-02', end: '2026-02', kind: 'proj', project: 'sincity' },
     { label: 'ASA of UNLV site', start: '2026-04', end: '2026-09', kind: 'proj', project: 'asa' },
-    { label: 'ochar store', start: '2026-05', end: '2026-12', kind: 'proj', project: 'ochar' },
+    { label: 'ochar soap co.', start: '2026-05', end: '2026-12', kind: 'proj', project: 'ochar' },
     { label: 'Window defect detection', start: '2026-07', end: 'now', kind: 'proj', project: 'defects' },
   ],
   marks: [

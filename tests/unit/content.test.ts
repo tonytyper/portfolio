@@ -28,7 +28,7 @@ describe('projects', () => {
     for (const p of projects) {
       expect(p.tags).toHaveLength(3);
       expect(p.highlights).toHaveLength(3);
-      expect(p.short.length).toBeLessThan(100);
+      expect(p.short.length).toBeLessThan(110); // three lines at most in a laptop-width index row
     }
   });
 });

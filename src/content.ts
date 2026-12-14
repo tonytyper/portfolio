@@ -48,18 +48,17 @@ export const projects: Project[] = [
   {
     id: 'gagamba',
     name: 'Gagamba UAS',
-    short: 'Co-founded a startup building window-cleaning drones. I own its software.',
+    short: 'Co-founded a startup building window-cleaning drones. I help lead the development of all its software.',
     status: 'Lead SWE',
     when: 'Feb 2026 – now',
     role: 'Co-founder & Lead Software Engineer',
-    team: '5 engineers on software, 4 teams overall',
+    team: 'Me and 5 other developers on software',
     stack: [
       'Next.js',
       'TypeScript',
       'React',
       'Tailwind CSS',
       'Supabase',
-      'jsPDF',
       'Docker',
       'nginx',
       'DigitalOcean',
@@ -68,34 +67,25 @@ export const projects: Project[] = [
       'ByteTrack',
     ],
     tags: ['Next.js', 'TypeScript', 'Docker'],
-    links: [
-      { label: 'gagamba.co', href: 'https://www.gagamba.co', kind: 'live' },
-      { label: 'Code', href: 'https://github.com/GagambaDev/Gagamba', kind: 'code' },
-    ],
+    links: [{ label: 'gagamba.co', href: 'https://www.gagamba.co', kind: 'live' }],
     cover: shot(
       'gagamba-home.webp',
       'The gagamba.co home page: the Gagamba logo beside the line “Gagamba UAS builds autonomous, tetherless drones that clean high-rise windows.”',
       'gagamba.co, home page',
     ),
     highlights: [
-      'Led 5 engineers to ship gagamba.co, the pitch site behind a President’s Innovation Challenge win and 4 business competitions.',
-      'Built the client portal and the annotation server, and prototyped the first window detector at 11 ms per frame.',
-      '$25,000+ secured in competition funding.',
+      'With 5 other developers, build and lead the work on gagamba.co, the pitch site behind the team’s President’s Innovation Challenge win and 4 business competitions.',
+      'Self-hosted the team’s annotation server and prototyped the first window detector on 30 FPS flight footage.',
+      '$25,000+ secured in competition funding by the founding team.',
     ],
     summary:
-      'Gagamba UAS builds autonomous, tetherless drones that clean high-rise windows. I co-founded it in February 2026 and own the software across all four teams: the public site, the client portal, the annotation infrastructure and the first computer-vision models.',
+      'Gagamba UAS builds autonomous, tetherless drones that clean high-rise windows. I co-founded it in February 2026 and help lead the development of all its software with the rest of the team, from the public site to the annotation infrastructure and the first computer-vision models.',
     sections: [
       {
         title: 'gagamba.co',
         body: [
-          'gagamba.co is the company’s main pitch asset. It carried a first-place finish at UNLV’s President’s Innovation Challenge and four other business competitions, and its home page walks through the drone part by part as you scroll.',
-          'I lead five developers on it. They usually come to me when a task isn’t clear, so I write every GitHub issue in detail, then make the final pass on their work myself so the site reads like one person wrote it. The repo is past 52 pull requests, and this fall that process got an investor rebrand live in under three weeks.',
-        ],
-      },
-      {
-        title: 'Client portal',
-        body: [
-          'I directed the build of a React and TypeScript portal that draws each building facade as a grid of window panels, each in one of five condition states. One click turns a job into a PDF report with jsPDF, replacing manual write-ups.',
+          'gagamba.co is the company’s main pitch asset. The team pitched with it to a first-place finish at UNLV’s President’s Innovation Challenge and in four other business competitions, and its home page walks through the drone part by part as you scroll.',
+          'I build it with five other developers and lead the work: I give the team detailed GitHub issues for each task, and I still code parts of the site myself. Together we’re past 52 pull requests, and this fall we got an investor rebrand live in under three weeks.',
         ],
       },
       {
@@ -107,7 +97,7 @@ export const projects: Project[] = [
       {
         title: 'First detector',
         body: [
-          'Before we had labeled footage of our own, I prototyped a YOLO26-nano window detector fine-tuned on 41 public images, with ByteTrack keeping each window’s identity from frame to frame. On 975 frames of flight footage it ran at 11 ms per frame (384×640 on an RTX 2080) with zero in-domain training data. That prototype became the defect detection pipeline.',
+          'Before we had labeled footage of our own, I prototyped a YOLO26-nano window detector fine-tuned on 41 public images, with ByteTrack keeping each window’s identity from frame to frame. I ran it on 975 frames of 30 FPS flight footage (384×640 on an RTX 2080). That prototype became the defect detection pipeline.',
         ],
       },
     ],
@@ -122,7 +112,7 @@ export const projects: Project[] = [
       shot(
         'gagamba-tour-nozzle.webp',
         'The drone tour on gagamba.co, showing the pressure nozzle.',
-        'Each part of the drone gets an equal share of the scroll',
+        'The drone tour on gagamba.co, pressure nozzle',
         1440,
         900,
       ),
@@ -177,24 +167,22 @@ export const projects: Project[] = [
       {
         title: 'Data',
         body: [
-          'I wrote a capture protocol with fixed hover-angle geometry and a Python script that pulls frames from raw flight video. It produced 227 annotation-ready frames of deliberately varied quality to reduce overfitting.',
-          'Each model gets its own label taxonomy and Label Studio XML config (boxes, polygons and a grid for grime severity), and images are sorted by defect type so three annotation tasks run in parallel.',
+          'I wrote a capture protocol with fixed hover-angle geometry and a Python script that pulls frames from raw flight video. It produced 227 annotation-ready frames of deliberately varied quality to reduce overfitting, and we’re annotating them now to train an even better model.',
+          'Each model gets its own label taxonomy and Label Studio XML config (boxes, polygons and a grid for grime severity), and images are sorted by defect type so the team’s annotators can work on three annotation tasks in parallel.',
         ],
       },
       {
         title: 'First prototype',
         body: [
-          'The first step was a YOLO26-nano window detector with ByteTrack identity tracking: 11 ms per frame at 384×640 on an RTX 2080 across 975 frames of flight footage, fine-tuned on just 41 public images.',
+          'The first step was a YOLO26-nano window detector with ByteTrack identity tracking, fine-tuned on just 41 public images and run on 975 frames of 30 FPS flight footage (384×640 on an RTX 2080).',
         ],
       },
     ],
     gallery: [
       shot(
-        'gagamba-drone.webp',
-        'CAD render of a quadcopter airframe with circular propeller guards.',
-        'Drone airframe, CAD render from the Gagamba repo',
-        1400,
-        855,
+        'gagamba-render.webp',
+        'Render of the Gagamba UAS drone from gagamba.co: a white quadcopter with landing skids and a scissor arm that reaches out to the glass with a cleaning head.',
+        'The team’s drone, as rendered on gagamba.co',
       ),
     ],
   },
@@ -383,11 +371,10 @@ export const experience = [
     where: 'Las Vegas, NV',
     tagline: '',
     bullets: [
-      'Co-founded an autonomous facade-cleaning drone startup and own the full software stack across 4 teams.',
+      'Co-founded an autonomous facade-cleaning drone startup, and help lead the development of all its software.',
       'Part of the founding team that has won $25,000+ in competition funding.',
-      'Led 5 engineers to ship gagamba.co (Next.js, TypeScript, Tailwind), the pitch asset in a President’s Innovation Challenge win and 4 business competitions.',
-      'Prototyped a YOLO26-nano window detector with ByteTrack tracking at 11 ms per frame across 975 frames of flight footage, trained on 41 public images.',
-      'Directed a React/TypeScript client portal that draws each facade as a panel grid over 5 condition states and exports 1-click jsPDF reports.',
+      'Build gagamba.co (Next.js, TypeScript, Tailwind) with 5 other developers and lead the work through GitHub issues; it was the team’s pitch site in a President’s Innovation Challenge win and 4 business competitions.',
+      'Prototyped a YOLO26-nano window detector with ByteTrack tracking on 975 frames of 30 FPS flight footage, fine-tuned on 41 public images.',
       'Self-hosted Label Studio for 4–6 annotators on a 2 GB DigitalOcean server, secured with Docker, nginx, key-only SSH and 2-layer auth.',
     ],
     project: 'gagamba',

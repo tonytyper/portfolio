@@ -211,7 +211,7 @@ function about() {
     <figure class="portrait" id="portrait"><div class="ph"><img class="ph-base" src="img/tony.webp" alt="Portrait of Narek (Tony) Tonoyan, smiling, in a black button-up shirt." width="900" height="1349" loading="lazy" decoding="async"><img class="ph-color" src="img/tony.webp" alt="" width="900" height="1349" loading="lazy" decoding="async" aria-hidden="true"></div></figure>
     <div class="about-text">
       <p class="big">I like taking something messy and making it clear, both for the people who use it and for whoever works on the code after me.</p>
-      <p>Most of my work is in TypeScript with React, Next.js and Supabase, and lately a lot of Python for computer vision. I use AI tools for efficiency, but nothing ships without my own quality assurance on the code, because code nobody understands is impossible to debug later.</p>
+      <p>Most of my work is in TypeScript with React, Next.js and Supabase, and lately a lot of Python for computer vision.</p>
       <p>So far I’ve built on small teams. Next I want to see how a bigger one keeps code clear when far more people touch it.</p>
       <div class="edu">
         <h3>${esc(education.school)}</h3>

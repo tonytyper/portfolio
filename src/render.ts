@@ -88,7 +88,7 @@ function hero() {
     <div class="intro" id="intro">
       <h1 id="hero-name" aria-label="${esc(person.full)}"><span class="n1" aria-hidden="true"><span data-dec>${person.first}</span> <span class="nick" data-dec>(${person.nick})</span></span><span class="n2" aria-hidden="true" data-dec>${person.last}</span></h1>
       <p class="role"><span id="role" data-type>${esc(person.role)} in ${esc(person.location)}</span></p>
-      <p class="lede">${esc(person.lede)}</p>
+      <p class="lede">${person.lede.split('\n').map(esc).join('<br>')}</p>
       <div class="actions">
         <a class="btn pri" href="${person.resume}" download>Resume</a>
         <a class="btn" href="${person.github}" target="_blank" rel="noopener">GitHub</a>

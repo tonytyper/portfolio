@@ -58,7 +58,7 @@ public/
   data/                        prebuilt map data (committed)
   img/                         project screenshots, clip posters and portrait (WebP)
   video/                       project clips (H.264 MP4, muted; played only while on screen)
-  Narek-Tonoyan-Resume.pdf, og.png, favicon.svg, robots.txt, sitemap.xml
+  Narek-Tonoyan-Resume.pdf, og.png, favicon.svg (16×16 pixel-art cat, drawn for this site), favicon-48.png, apple-touch-icon.png, robots.txt, sitemap.xml
 tests/
   unit/                        Vitest: projection, camera flight, elevation sampling, content rules, rendered HTML
   e2e/                         Playwright: load, case studies, map dots, flight and readout, mobile menu, reduced motion

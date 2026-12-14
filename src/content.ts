@@ -2,6 +2,8 @@
 // Every fact comes from the resume, the cover letter, the project repos or the live sites.
 
 export type Img = { src: string; alt: string; caption: string; w: number; h: number };
+/** A muted, looping clip that plays by itself while it's on screen; `src` is its poster frame. */
+export type Clip = Img & { video: string };
 export type Link = { label: string; href: string; kind: 'live' | 'code' | 'demo' };
 export type Section = { title: string; body: string[] };
 
@@ -16,7 +18,7 @@ export type Project = {
   stack: string[];
   tags: string[]; // three for the hero index
   links: Link[];
-  cover: Img | 'pipeline';
+  cover: Img | Clip;
   highlights: string[];
   summary: string;
   sections: Section[];
@@ -144,7 +146,14 @@ export const projects: Project[] = [
     stack: ['Python', 'PyTorch', 'YOLO26', 'ByteTrack', 'TensorRT', 'ROS 2', 'Label Studio'],
     tags: ['PyTorch', 'YOLO26', 'TensorRT'],
     links: [],
-    cover: 'pipeline',
+    cover: {
+      video: 'video/window-seg.mp4',
+      src: 'img/window-seg.webp',
+      alt: 'Drone footage of an office building’s windows. Each pane of glass is filled in by a YOLO26n-seg mask and labeled with its ByteTrack ID and confidence.',
+      caption: 'YOLO26n-seg pane masks with ByteTrack IDs, on test footage',
+      w: 960,
+      h: 540,
+    },
     highlights: [
       'Grime is found with object detection, pane edges with segmentation, and haze with a patch classifier.',
       'Budgeted for 25–35 FPS on a Jetson Orin Nano, with inference on the drone.',

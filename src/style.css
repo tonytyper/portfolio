@@ -1010,8 +1010,7 @@ html.mapmode .ret {
   opacity: 1;
   transform: none;
 }
-.peek-in img,
-.peek-in svg {
+.peek-in img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1208,95 +1207,15 @@ html.motion:not(.failsafe) .sec-head:not(.in) p {
   color: var(--ink-3);
 }
 
-/* the defect pipeline diagram */
-.diagram {
+/* a project clip: plays by itself while on screen (main.ts) */
+.plate.is-vid .plate-win {
+  aspect-ratio: 16 / 9;
+}
+.plate-vid {
+  display: block;
   width: 100%;
   height: 100%;
-  background:
-    linear-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, var(--line-2) 1px, transparent 1px) 0 0 / 24px 24px,
-    var(--bg-2);
-  font-family: var(--mono);
-}
-.diagram .bld {
-  fill: #2a150f;
-  stroke: var(--line-3);
-}
-.diagram .pane {
-  fill: rgba(240, 138, 75, 0.035);
-  stroke: rgba(245, 232, 218, 0.3);
-}
-.diagram .spot {
-  fill: rgba(217, 163, 92, 0.38);
-}
-.diagram .det {
-  fill: none;
-  stroke: var(--acc);
-  stroke-width: 2;
-}
-.diagram .detl {
-  fill: var(--acc);
-}
-.diagram .detx {
-  fill: #140a07;
-  font-size: 12px;
-  font-weight: 600;
-}
-.diagram .edge {
-  fill: none;
-  stroke: var(--ochre);
-  stroke-width: 2;
-  stroke-dasharray: 8 5;
-}
-.diagram .haze {
-  fill: var(--ink);
-}
-.diagram .cap {
-  fill: var(--ink-3);
-  font-size: 13px;
-}
-.diagram .box {
-  fill: rgba(20, 10, 7, 0.9);
-  stroke: var(--line-3);
-}
-.diagram .bt {
-  fill: var(--ink);
-  font-size: 17px;
-  font-weight: 600;
-}
-.diagram .bs {
-  fill: var(--ink-3);
-  font-size: 13.5px;
-}
-.diagram .bx {
-  fill: var(--ink-2);
-  font-size: 16px;
-}
-.diagram .kt {
-  fill: var(--acc);
-  font-weight: 600;
-}
-.diagram .ko {
-  fill: var(--ochre);
-  font-weight: 600;
-}
-.diagram .ks {
-  fill: var(--ink);
-  font-weight: 600;
-}
-.diagram .arw {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-}
-.proj-fig:hover .diagram .det,
-.cs-cover .diagram .det {
-  animation: detpulse 1.8s ease-in-out infinite;
-}
-@keyframes detpulse {
-  50% {
-    stroke-opacity: 0.35;
-  }
+  object-fit: cover;
 }
 
 /* ---------------------------------------------------------------- experience: traverse */

@@ -128,11 +128,15 @@ test.describe('mobile only', () => {
   });
 });
 
-test('reduced motion shows everything at once', async ({ browser }) => {
-  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+test('reduced motion shows everything at once', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4173/');
+  await page.goto('/');
   await expect(page.locator('.lede')).toHaveCSS('opacity', '1');
   await expect(page.locator('#role')).toHaveText('Full-stack & AI engineer in Las Vegas, NV');
+  // the project clip doesn't play by itself: it waits, with controls
+  const clip = page.locator('#work video.plate-vid');
+  await expect(clip).toHaveJSProperty('controls', true);
+  await expect(clip).toHaveJSProperty('paused', true);
   await ctx.close();
 });

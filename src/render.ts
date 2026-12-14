@@ -1,6 +1,18 @@
 // Pure string templates. Runs at build time (vite.config.ts) so the HTML ships fully rendered,
 // readable without JavaScript and indexable. Never touches the DOM.
-import { person, projects, experience, leadership, education, skills, usedIn, traverse, type Project, type Img } from './content';
+import {
+  person,
+  projects,
+  experience,
+  leadership,
+  education,
+  skills,
+  usedIn,
+  traverse,
+  type Project,
+  type Img,
+  type Clip,
+} from './content';
 import { PLACES } from './camera';
 import { dms } from './nevada';
 
@@ -23,90 +35,18 @@ const icon = (n: keyof typeof I, cls = 'i') =>
 const ext = (href: string, label: string, cls = 'tl') =>
   `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}${icon('out')}</a>`;
 
-/* ---------------- diagram: defect pipeline ---------------- */
-export function pipelineSvg(uid: string) {
-  const panes: string[] = [];
-  const P = (c: number, r: number) => ({ x: 58 + c * 196, y: 74 + r * 150 });
-  for (let c = 0; c < 2; c++)
-    for (let r = 0; r < 3; r++) {
-      const { x, y } = P(c, r);
-      panes.push(`<rect class="pane" x="${x}" y="${y}" width="176" height="130"/>`);
-    }
-  // grime spots + detections
-  const grime = [
-    { c: 0, r: 0, dx: 26, dy: 30, w: 62, h: 48, conf: '0.91' },
-    { c: 1, r: 1, dx: 84, dy: 56, w: 70, h: 52, conf: '0.84' },
-    { c: 0, r: 2, dx: 96, dy: 20, w: 54, h: 46, conf: '0.77' },
-  ]
-    .map((g) => {
-      const { x, y } = P(g.c, g.r);
-      const cx = x + g.dx + g.w / 2,
-        cy = y + g.dy + g.h / 2;
-      return `<path class="spot" d="M${cx - 20} ${cy - 6}c6-14 24-16 30-4 10 2 12 16 2 20-6 10-24 10-30 2-10-2-12-12-2-18z"/>
-      <rect class="det" x="${x + g.dx}" y="${y + g.dy}" width="${g.w}" height="${g.h}"/>
-      <rect class="detl" x="${x + g.dx}" y="${y + g.dy - 20}" width="92" height="20"/><text class="detx" x="${x + g.dx + 6}" y="${y + g.dy - 5}">grime ${g.conf}</text>`;
-    })
-    .join('');
-  // segmented pane edges (slightly irregular quads)
-  const edges = [
-    [0, 1],
-    [1, 0],
-    [1, 2],
-  ]
-    .map(([c, r]) => {
-      const { x, y } = P(c, r);
-      return `<path class="edge" d="M${x + 5} ${y + 6}L${x + 171} ${y + 4}L${x + 172} ${y + 125}L${x + 4} ${y + 126}Z"/>`;
-    })
-    .join('');
-  // haze patch grid
-  const hz = P(1, 2);
-  const haze = [0.05, 0.2, 0.32, 0.12, 0.28, 0.45, 0.5, 0.22, 0.18, 0.38, 0.3, 0.08]
-    .map(
-      (a, i) =>
-        `<rect class="haze" x="${hz.x + 8 + (i % 4) * 40}" y="${hz.y + 10 + Math.floor(i / 4) * 37}" width="38" height="35" style="opacity:${a + 0.05}"/>`,
-    )
-    .join('');
-  const steps = [
-    ['Flight video', 'fixed hover-angle capture'],
-    ['Frame extraction', 'Python, 227 frames'],
-    ['', ''],
-    ['TensorRT on Jetson Orin Nano', 'ROS 2, 25–35 FPS budget'],
-    ['Cleaning map', 'what to spray, pane by pane'],
-  ];
-  const sx = 548,
-    sw = 372;
-  let sy = 54;
-  let right = '';
-  steps.forEach(([t, s], i) => {
-    if (i === 2) {
-      right += `<rect class="box" x="${sx}" y="${sy}" width="${sw}" height="132"/>
-      <text class="bx" x="${sx + 18}" y="${sy + 34}"><tspan class="kt">YOLO26 nano</tspan> grime boxes</text>
-      <text class="bx" x="${sx + 18}" y="${sy + 72}"><tspan class="ko">YOLO26 nano-seg</tspan> pane edges</text>
-      <text class="bx" x="${sx + 18}" y="${sy + 110}"><tspan class="ks">Patch-grid</tspan> haze classifier</text>`;
-      sy += 132;
-    } else {
-      right += `<rect class="box" x="${sx}" y="${sy}" width="${sw}" height="70"/><text class="bt" x="${sx + 18}" y="${sy + 30}">${esc(t)}</text><text class="bs" x="${sx + 18}" y="${sy + 54}">${esc(s)}</text>`;
-      sy += 70;
-    }
-    if (i < steps.length - 1) {
-      right += `<path class="arw" d="M${sx + 30} ${sy + 2}v20m-6-7 6 7 6-7"/>`;
-      sy += 24;
-    }
-  });
-  return `<svg class="diagram" viewBox="0 0 960 600" role="img" aria-labelledby="dg-${uid}"><title id="dg-${uid}">Diagram: a window facade with grime detection boxes, pane edge outlines and a haze grid, beside the pipeline from flight video to a cleaning map on a Jetson Orin Nano.</title>
-  <rect class="bld" x="38" y="54" width="412" height="490"/>${panes.join('')}${haze}${edges}${grime}
-  <text class="cap" x="38" y="578">Illustration of what each model looks for</text>${right}</svg>`;
-}
-
 /* ---------------- pieces ---------------- */
 const pic = (im: Img, cls = 'plate-img', eager = false) =>
   `<img class="${cls}" src="${esc(im.src)}" alt="${esc(im.alt)}" width="${im.w}" height="${im.h}" ${eager ? '' : 'loading="lazy" '}decoding="async">`;
 
-const coverOf = (p: Project, uid: string) => (p.cover === 'pipeline' ? pipelineSvg(uid) : pic(p.cover));
-const captionOf = (p: Project) => (p.cover === 'pipeline' ? 'Diagram of the three-model pipeline' : p.cover.caption);
+// A clip has no controls and no autoplay attribute: main.ts plays it while it's on screen (so
+// it only downloads when someone gets there) and gives it controls under reduced motion.
+const clip = (c: Clip) =>
+  `<video class="plate-vid" src="${esc(c.video)}" poster="${esc(c.src)}" width="${c.w}" height="${c.h}" muted loop playsinline preload="none" aria-label="${esc(c.alt)}"></video>`;
+const coverOf = (p: Project) => ('video' in p.cover ? clip(p.cover) : pic(p.cover));
 
-function plate(p: Project, uid: string, caption = false) {
-  return `<figure class="plate${p.cover === 'pipeline' ? ' is-dg' : ''}"><div class="plate-win">${coverOf(p, uid)}</div>${caption ? `<figcaption>${esc(captionOf(p))}</figcaption>` : ''}</figure>`;
+function plate(p: Project, caption = false) {
+  return `<figure class="plate${'video' in p.cover ? ' is-vid' : ''}"><div class="plate-win">${coverOf(p)}</div>${caption ? `<figcaption>${esc(p.cover.caption)}</figcaption>` : ''}</figure>`;
 }
 
 const links = (p: Project, cls = 'tl') => p.links.map((l) => ext(l.href, l.label, cls)).join('');
@@ -182,7 +122,7 @@ function work() {
     <p class="stack"><span class="vh">Stack: </span>${p.stack.slice(0, 7).map(esc).join(', ')}</p>
     <div class="proj-act"><a class="btn pri" href="#work/${p.id}">Read more</a>${links(p, 'btn ghost')}</div>
   </div>
-  <a class="proj-fig" href="#work/${p.id}" tabindex="-1" aria-hidden="true">${plate(p, 'w-' + p.id)}</a>
+  <a class="proj-fig" href="#work/${p.id}" tabindex="-1" aria-hidden="true">${plate(p)}</a>
 </article>`,
     )
     .join('');
@@ -336,7 +276,7 @@ function caseStudy(p: Project, i: number) {
     </dl>
     ${p.note ? `<p class="cs-note">${esc(p.note)}</p>` : ''}
   </header>
-  <div class="cs-cover">${plate(p, 'c-' + p.id, true)}</div>
+  <div class="cs-cover">${plate(p, true)}</div>
   <div class="cs-body">${secs}${galAfter}</div>
   <footer class="cs-next"><span>Next</span><a href="#work/${next.id}" data-id="${next.id}">${esc(next.name)}${icon('right')}</a></footer>
 </article>`;

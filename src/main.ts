@@ -8,7 +8,7 @@ import { dms, LAS_VEGAS, Projection } from './nevada';
 import { cameraAt, interval, scaleBar, view, zoomAbout, PLACES, type Stop } from './camera';
 import { decode, typeOut, decodeOnView, riseOnView } from './fx';
 import { projects, traverse } from './content';
-import { pipelineSvg, monthIdx } from './render';
+import { monthIdx } from './render';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -433,8 +433,8 @@ let peekOn = false,
   pvx = 0;
 function fillPeek(id: string) {
   const p = projects.find((x) => x.id === id)!;
-  peekIn.innerHTML =
-    p.cover === 'pipeline' ? pipelineSvg('peek') : `<img src="${p.cover.src}" alt="" width="${p.cover.w}" height="${p.cover.h}">`;
+  // a clip shows its poster frame here
+  peekIn.innerHTML = `<img src="${p.cover.src}" alt="" width="${p.cover.w}" height="${p.cover.h}">`;
 }
 let peekId = '';
 let peekY = 0;
@@ -683,6 +683,7 @@ function open(id: string) {
   layer.hidden = false;
   show(id);
   html.classList.add('case-open');
+  syncClips();
   outside.forEach((o) => o.setAttribute('inert', ''));
   if (motion) {
     const R = Math.hypot(Math.max(origin.x, innerWidth - origin.x), Math.max(origin.y, innerHeight - origin.y));
@@ -721,6 +722,7 @@ async function close(toHash: string) {
   }
   layer.hidden = true;
   html.classList.remove('case-open');
+  syncClips();
   outside.forEach((o) => o.removeAttribute('inert'));
   const target = toHash && toHash !== '#' ? document.getElementById(toHash.slice(1)) : null;
   if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
@@ -758,6 +760,35 @@ $('#case-back').addEventListener('click', (e) => {
   history.pushState(null, '', '#work');
   close('#work');
 });
+
+/* ------------------------------------------------------------------ project clips */
+// Clips play by themselves while a good part of them is on screen and pause otherwise, so they
+// only download once someone scrolls to them; one under an open case study pauses too. With
+// reduced motion nothing plays by itself: the clips get controls instead.
+const clips = $$<HTMLVideoElement>('video.plate-vid');
+const inView = new Set<HTMLVideoElement>();
+function syncClips() {
+  for (const v of clips) {
+    const covered = caseOpen !== null && !v.closest('#case');
+    if (inView.has(v) && !covered) v.play().catch(() => {});
+    else if (!v.paused) v.pause();
+  }
+}
+if (reduce) clips.forEach((v) => (v.controls = true));
+else {
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const en of entries) {
+        const v = en.target as HTMLVideoElement;
+        if (en.isIntersecting) inView.add(v);
+        else inView.delete(v);
+      }
+      syncClips();
+    },
+    { threshold: 0.3 },
+  );
+  clips.forEach((v) => io.observe(v));
+}
 
 /* ------------------------------------------------------------------ intro sequence */
 async function introSeq() {

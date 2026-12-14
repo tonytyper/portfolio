@@ -41,7 +41,7 @@ index.html                     page shell: meta tags, the inline motion flag, <!
 vite.config.ts                 prerender plugin: fills the slots from src/render.ts at build time
 src/
   content.ts                   every piece of copy, link, project, role and skill
-  render.ts                    HTML templates for the page, case studies, diagram and schema.org data
+  render.ts                    HTML templates for the page, case studies, project clips and schema.org data
   main.ts                      all interaction: layout, the flight, map dots, places, readouts, case-study router
   camera.ts                    the camera: stops, the zoom-about-a-point flight, contour interval, scale bar, places
   terrain.ts                   WebGL2 setup and the redraw-on-change frame loop
@@ -56,7 +56,8 @@ scripts/geo/
   borders.mjs                  Natural Earth -> public/data/atlas.json
 public/
   data/                        prebuilt map data (committed)
-  img/                         project screenshots and portrait (WebP)
+  img/                         project screenshots, clip posters and portrait (WebP)
+  video/                       project clips (H.264 MP4, muted; played only while on screen)
   Narek-Tonoyan-Resume.pdf, og.png, favicon.svg, robots.txt
 tests/
   unit/                        Vitest: projection, camera flight, elevation sampling, content rules, rendered HTML

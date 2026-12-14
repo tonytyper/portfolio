@@ -10,13 +10,13 @@ describe('projects', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('point at images that exist', () => {
+  it('point at images and clips that exist', () => {
     for (const p of projects) {
-      const imgs = [...(p.cover === 'pipeline' ? [] : [p.cover]), ...p.gallery];
-      for (const im of imgs) {
+      for (const im of [p.cover, ...p.gallery]) {
         expect(existsSync(pub(im.src)), im.src).toBe(true);
         expect(im.alt.length, `alt text for ${im.src}`).toBeGreaterThan(20);
       }
+      if ('video' in p.cover) expect(existsSync(pub(p.cover.video)), p.cover.video).toBe(true);
     }
   });
 

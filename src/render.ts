@@ -57,7 +57,7 @@ function head() {
 <header class="site-head" id="head">
   <a class="mark" href="#top" aria-label="${esc(person.full)}, back to top"><span>${person.first} <span class="nick">(${person.nick})</span> ${person.last}</span></a>
   <nav class="nav" id="nav" aria-label="Main">
-    <a href="#work" data-nav="work">Work</a><a href="#experience" data-nav="experience">Experience</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a>
+    <a href="#work" data-nav="work">Work</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a>
   </nav>
   <a class="btn pri sm" href="${person.resume}" download>Resume${icon('down')}</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">${icon('menu')}</button>
@@ -131,7 +131,7 @@ function work() {
 </section>`;
 }
 
-/* ---------------- experience ---------------- */
+/* ---------------- about: bio, education, experience and skills in one section ---------------- */
 const mIndex = (s: string) => {
   const [y, m] = s.split('-').map(Number);
   return y * 12 + (m - 1);
@@ -170,29 +170,28 @@ function traverseHtml(nowISO: string) {
 </figure>`;
 }
 
-function experienceSec(nowISO: string) {
+function experienceHtml(nowISO: string) {
   const roles = experience
     .map(
       (r) => `<article class="role-card">
-    <header><h3>${esc(r.title)}</h3><p class="org">${esc(r.org)}</p><p class="when">${esc(r.when)}, ${esc(r.where)}</p></header>
-    <ul>${r.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
-    ${r.project ? `<a class="tl" href="#work/${r.project}">More on Gagamba</a>` : ''}
-  </article>`,
+      <header><h4>${esc(r.title)}</h4><p class="org">${esc(r.org)}</p><p class="when">${esc(r.when)}</p></header>
+      <ul>${r.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
+      ${r.project ? `<a class="tl" href="#work/${r.project}">More on Gagamba</a>` : ''}
+    </article>`,
     )
     .join('');
-  return `<section class="sec" id="experience" aria-labelledby="exp-h">
-  <div class="sec-head" data-rise><h2 id="exp-h" data-decode>Experience</h2></div>
-  ${traverseHtml(nowISO)}
-  <div class="roles">${roles}
-    <aside class="role-card lead-card" aria-labelledby="lead-h"><header><h3 id="lead-h">Student organization leadership</h3></header>
-      <ul class="plain">${leadership.map((l) => `<li><b>${esc(l.role)}</b><span>${esc(l.org)}</span></li>`).join('')}</ul>
-    </aside>
-  </div>
-</section>`;
+  return `<div class="exp" id="experience" aria-labelledby="exp-h">
+    <div class="sk-head"><h3 id="exp-h">Experience</h3></div>
+    ${traverseHtml(nowISO)}
+    <div class="roles">${roles}
+      <aside class="role-card lead-card" aria-labelledby="lead-h"><header><h4 id="lead-h">Student organization leadership</h4></header>
+        <ul class="plain">${leadership.map((l) => `<li><b>${esc(l.role)}</b><span>${esc(l.org)}</span></li>`).join('')}</ul>
+      </aside>
+    </div>
+  </div>`;
 }
 
-/* ---------------- about ---------------- */
-function about() {
+function about(nowISO: string) {
   const sk = skills
     .map(
       (g) =>
@@ -224,6 +223,7 @@ function about() {
       </div>
     </div>
   </div>
+  ${experienceHtml(nowISO)}
   <div class="skills" id="skills" aria-labelledby="sk-h">
     <div class="sk-head"><h3 id="sk-h">Skills</h3><p class="sk-read" id="sk-read" aria-live="polite"></p></div>
     <div class="sk-grid">${sk}</div>
@@ -300,8 +300,7 @@ ${placesLayer()}
 <main>
 ${hero()}
 ${work()}
-${experienceSec(nowISO)}
-${about()}
+${about(nowISO)}
 ${contact()}
 </main>
 ${footer()}

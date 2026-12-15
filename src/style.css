@@ -1193,7 +1193,8 @@ html.motion:not(.failsafe) .sec-head:not(.in) p {
   object-fit: cover;
 }
 
-/* ---------------------------------------------------------------- experience: traverse */
+/* ---------------------------------------------------------------- about: experience */
+/* timeline */
 .traverse {
   --label: 15rem;
   position: relative;
@@ -1404,7 +1405,11 @@ html.motion .traverse.in .tr:nth-child(7) .bar {
   transition-delay: 0.48s, 0s;
 }
 
-/* role cards */
+.exp {
+  margin-top: clamp(48px, 6vw, 80px);
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
 .roles {
   margin-top: 28px;
   display: grid;
@@ -1422,7 +1427,7 @@ html.motion .traverse.in .tr:nth-child(7) .bar {
 .role-card:hover {
   border-color: var(--line-3);
 }
-.role-card h3 {
+.role-card h4 {
   font-size: var(--fs-4);
   font-weight: 600;
   font-stretch: 100%;

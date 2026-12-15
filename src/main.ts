@@ -244,7 +244,7 @@ const elev = $('#elev');
 let px = -1,
   py = -1;
 const SOLID =
-  'a,button,input,label,summary,img,figure,[role=dialog],.index,.intro,.plate,.proj-text,.proj-fig,.role-card,.traverse,.about,.skills,.mailrow,.out,.sec-head,.site-head,.collar,.foot';
+  'a,button,input,label,summary,img,figure,[role=dialog],.index,.intro,.plate,.proj-text,.proj-fig,.role-card,.traverse,.about,.exp,.skills,.mailrow,.out,.sec-head,.site-head,.collar,.foot';
 
 window.addEventListener(
   'pointermove',

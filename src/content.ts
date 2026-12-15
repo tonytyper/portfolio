@@ -371,11 +371,9 @@ export const experience = [
     where: 'Las Vegas, NV',
     tagline: '',
     bullets: [
-      'Co-founded an autonomous facade-cleaning drone startup, and help lead the development of all its software.',
-      'Part of the founding team that has won $25,000+ in competition funding.',
-      'Build gagamba.co (Next.js, TypeScript, Tailwind) with 5 other developers and lead the work through GitHub issues; it was the team’s pitch site in a President’s Innovation Challenge win and 4 business competitions.',
-      'Prototyped a YOLO26-nano window detector with ByteTrack tracking on 975 frames of 30 FPS flight footage, fine-tuned on 41 public images.',
-      'Self-hosted Label Studio for 4–6 annotators on a 2 GB DigitalOcean server, secured with Docker, nginx, key-only SSH and 2-layer auth.',
+      'Co-founded a window-cleaning drone startup and help lead all its software; the founding team has won $25,000+ in competition funding.',
+      'Build gagamba.co with 5 other developers, leading the work through GitHub issues.',
+      'Prototyped the first window detector and self-hosted the team’s annotation server.',
     ],
     project: 'gagamba',
   },
@@ -385,9 +383,7 @@ export const experience = [
     when: 'Nov 2025 – Present',
     where: 'Las Vegas, NV',
     tagline: '',
-    bullets: [
-      'Track conversion rate, units per transaction and average ticket to beat performance targets, and run point-of-sale and inventory systems at high volume.',
-    ],
+    bullets: ['Track conversion and units per transaction against sales targets, and run point-of-sale and inventory at high volume.'],
     project: '',
   },
 ];

@@ -109,29 +109,18 @@ test.describe('desktop only', () => {
     await expect(page.locator('#ret-tag')).toHaveText(/ft$/, { timeout: 8000 });
   });
 
-  test('the map flies down to Las Vegas as the page scrolls, with real ground under the cursor', async ({ page }) => {
+  test('the map fades out once the hero scrolls away and comes back on the way up', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.station').first()).toBeVisible({ timeout: 8000 });
-    await page.locator('#about').scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 200);
-    await expect(page.locator('#hud-place')).toHaveText('unlv');
-    // the campus is on screen (its marker hides while it sits under the section's text)
-    const unlv = page.locator('[data-place="unlv"]');
-    await expect
-      .poll(async () =>
-        unlv.evaluate((el) => {
-          const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(el.style.transform);
-          return !!m && +m[1] > 0 && +m[1] < innerWidth && +m[2] > 0 && +m[2] < innerHeight;
-        }),
-      )
-      .toBe(true);
-    // the left margin is open map: the ground there is the west side of the Las Vegas Valley,
-    // rising toward the foothills
-    await page.mouse.move(40, 500);
-    await expect(page.locator('#ret-tag')).toHaveText(/ft$/, { timeout: 8000 });
-    const ft = Number((await page.locator('#ret-tag').textContent())!.replace(/[^\d]/g, ''));
-    expect(ft).toBeGreaterThan(1500);
-    expect(ft).toBeLessThan(5000); // valley floor and foothills, well below the Spring Mountains
+    const map = page.locator('#terrain');
+    await expect(map).toBeVisible();
+    await page.evaluate(() => scrollTo({ top: document.getElementById('about')!.offsetTop, behavior: 'instant' }));
+    await expect(map).toBeHidden();
+    // no elevation readout over the plain background
+    await page.mouse.move(20, 500);
+    await expect(page.locator('html')).not.toHaveClass(/\bmapmode\b/);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(map).toBeVisible();
   });
 });
 

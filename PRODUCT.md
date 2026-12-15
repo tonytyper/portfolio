@@ -83,13 +83,7 @@ Direction: "Survey map" (one of three looks proposed; the user picked it). A dar
 
 **Hero**: lowercase "narek (tony)" / "tonoyan"; "(tony)" is the same font and weight at 0.64em in `#d9bfa6`. Subtext reads exactly "Full-stack & AI engineer in Las Vegas, NV" and types out with no caret and no prompt. Then the owner's own four-sentence lede ("I’m a B.S. of Computer Science student at UNLV…", ending "Welcome to my portfolio!" on its own line; keep it verbatim) and four plain-text buttons: Resume (download), GitHub, LinkedIn, Copy email. Right column: "projects" index with five rows (name, status, one line, three tags). Bottom collar: 50 mi scale bar, "Click the map to drop a survey ping", live coordinates and elevation in feet.
 
-**Map**: one camera over real terrain that carries through the whole page. The hero shows all of Nevada, fitted into the open band, and scrolls with the page. Then the camera flies down section by section:
-- work: the Spring Mountains;
-- experience: Red Rock Canyon;
-- about: the UNLV campus;
-- contact: back out to North America, with Las Vegas at the focus.
-
-Each flight is a steady zoom about the screen point the two views share; reduced motion cuts instead.
+**Map**: lives in the hero only. It shows all of Nevada, fitted into the open band, and scrolls up with the hero; then the whole map fades out, so the sections below sit on a plain background (the owner didn't want contours behind the text people read). Scrolling back up brings it back.
 
 The style follows how good topographic backgrounds are made:
 - a smooth, large-scale height field;
@@ -97,12 +91,12 @@ The style follows how good topographic backgrounds are made:
 - nothing else competing: no hillshade, no glow fills, and the ground almost flat.
 
 Real elevation comes from AWS Terrain Tiles in three nested grids (Las Vegas area at 600 px/degree, Nevada at 40, North America at 8). The terrain is generalised to the zoom, as cartographers do for small-scale maps: each grid has a pyramid of smoothed levels, and the shader reads the one whose cells are about 14 px on screen. Only shapes bigger than about 35 px survive, at any zoom. Other map details:
-- the contour interval follows the zoom and stays coarse (200 m over Nevada, 100 m over the Spring Mountains, 50 m at Red Rock, 25 m at UNLV, 400–800 m for the continent), with crossfades between intervals;
+- the contour interval follows the zoom and stays coarse (200 m over Nevada), with crossfades between intervals;
 - borders are faint context (7–11%, Nevada 30%);
 - lines fade and darken behind up to 8 visible text blocks;
-- below the hero the map sits at about 60% strength (about 40% on phones).
+- as the hero scrolls away the map dims, then fades out completely.
 
-Hovering open map brightens the lines near the cursor a little; clicking sends a ring of light along the lines. Neither moves the terrain. Las Vegas is always marked. Charleston Peak, Red Rock Canyon and UNLV appear only around their own stop. A label sits on whichever side of its marker is clear of text, fades to a faint marker when neither side is, and hides when the marker itself is under a card. Past the hero the Nevada outline drops to about the weight of a state line. The cursor readout shows real (ungeneralised) ground in feet ("280 ft below sea level" below zero). Once the hero is gone, the header shows the current place, coordinates and a scale bar (the contour interval was dropped from the header to make room for "(tony)"; the hero collar still shows it). In a case study the sheet is slightly see-through, the page under it is hidden, and reading down zooms the map slowly in. There is no "NEVADA" label and no lat/lon grid; only longitude ticks along the hero's top neatline.
+Hovering open map brightens the lines near the cursor a little; clicking sends a ring of light along the lines. Neither moves the terrain. Las Vegas is marked. A label sits on whichever side of its marker is clear of text, fades to a faint marker when neither side is, and hides when the marker itself is under a card. The cursor readout shows real (ungeneralised) ground in feet ("280 ft below sea level" below zero), and only while the map is showing. The header has no map readout. In a case study the sheet is slightly see-through, the page under it is hidden, and reading down zooms the map slowly in. There is no "NEVADA" label and no lat/lon grid; only longitude ticks along the hero's top neatline.
 
 **Map dots**: five dots, one per project, placed by fractions of the open band between the intro and the index (`STATION_AT` in `src/main.ts`), not at real coordinates. Hovering a dot or its project row does the same thing: both highlight, a dashed leader line joins them, and a preview card of the project's cover appears left of the index. Clicking a dot pins that state until the next click elsewhere; clicking the pinned dot again opens the write-up. Clicking a dot's name opens the write-up in one click (the name turns orange on hover). Dots show whenever the intro and index sit side by side (desktop and laptop). When the open band is narrower than 260 px (1366×768, 1280×720 and similar), the dots show without labels and a label rises above a dot on hover or when its row is active. The preview card moves above or below the active dot so it never covers it.
 

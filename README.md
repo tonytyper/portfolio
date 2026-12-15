@@ -42,8 +42,8 @@ vite.config.ts                 prerender plugin: fills the slots from src/render
 src/
   content.ts                   every piece of copy, link, project, role and skill
   render.ts                    HTML templates for the page, case studies, project clips and schema.org data
-  main.ts                      all interaction: layout, the flight, map dots, places, readouts, case-study router
-  camera.ts                    the camera: stops, the zoom-about-a-point flight, contour interval, scale bar, places
+  main.ts                      all interaction: layout, the map fade, map dots, places, readouts, case-study router
+  camera.ts                    the camera: stops, zoom about a point, contour interval, scale bar, places
   terrain.ts                   WebGL2 setup and the redraw-on-change frame loop
   shaders/terrain.frag.glsl    the map: generalised B-spline elevation, contours, coastline, cursor light, pings
   elevation.ts                 loads the elevation grids for the GPU and samples them for the readouts
@@ -61,7 +61,7 @@ public/
   Narek-Tonoyan-Resume.pdf, og.png, favicon.svg (16×16 pixel-art cat, drawn for this site), favicon.ico, favicon-48.png, apple-touch-icon.png, robots.txt, sitemap.xml
 tests/
   unit/                        Vitest: projection, camera flight, elevation sampling, content rules, rendered HTML
-  e2e/                         Playwright: load, case studies, map dots, flight and readout, mobile menu, reduced motion
+  e2e/                         Playwright: load, case studies, map dots, map fade and readout, mobile menu, reduced motion
 .github/workflows/ci.yml       CI: check -> e2e and Lighthouse
 lighthouserc.json              Lighthouse CI budgets
 ```
@@ -70,24 +70,16 @@ To change what the site says, edit `src/content.ts`. The unit tests check that e
 
 ## How the map works
 
-The map is one camera over real terrain. In the hero it shows all of Nevada. As the page scrolls, it flies down section by section into the Las Vegas area, then pulls back out to the whole continent at the end.
-
-| Section | Camera on | View height | Contours |
-| --- | --- | --- | --- |
-| hero | Nevada, fitted between the intro and the project list | 7.4° | 200 m |
-| work | the Spring Mountains (Charleston Peak, 11,916 ft) | 1.1° | 100 m |
-| experience | Red Rock Canyon | 0.36° | 50 m |
-| about | the UNLV campus | 0.11° | 25 m |
-| contact | North America, Las Vegas at the focus | 30° | 400–800 m |
+The map belongs to the hero. It shows all of Nevada, fitted between the intro and the project list, with 200 m contours. As the page scrolls, Nevada moves up with the hero and the whole map (contours, borders and place labels) fades out, so every section below sits on a plain background. Scrolling back up brings it back.
 
 1. **Projection.** `nevada.ts` maps lon/lat to pixels with an equirectangular projection. Longitude is scaled by cos 38.5° so Nevada keeps its shape. A camera is just a projection in screen pixels: an offset and a scale.
-2. **Flight.** `camera.ts` turns each stop into a camera. The hero stop scrolls with the page, so the station dots and degree ticks stay on the map; the others hold still. Each stop is reached as its section settles near the top of the screen. Between two stops the camera follows the single similarity transform that takes one view to the other: a steady zoom about the one screen point both views share, so a flight reads as diving toward the next place (or rising away from it). With reduced motion it cuts between stops instead. In an open case study, reading down the write-up zooms the map slowly in behind the sheet.
+2. **Camera.** `camera.ts` turns a stop into a camera. The hero's stop scrolls with the page, so the station dots and degree ticks stay on the map. `fadeMap()` in `main.ts` fades the map out over half a screen of scrolling once the hero starts to leave, then hides the canvases so they stop drawing; the cursor readout and survey pings are off while it's gone. In an open case study, reading down the write-up zooms the map slowly in behind the sheet.
 3. **Elevation.** `scripts/geo/elevation.mjs` downloads [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen terrarium encoding: SRTM, GMTED, NED and ETOPO1, ocean depth included). It stitches them, resamples the Web Mercator mosaic onto a lat/lon grid, applies a small Gaussian blur, and packs each height as `R * 256 + G = (meters + offset) * scale` in a lossless WebP:
    - `elev-metro.webp`: lon −116 to −114.4, lat 35.75 to 36.65, 600 px/degree (~185 m), 960×540, zoom-11 tiles, blur σ 1.2, 1/8 m steps
    - `elev-detail.webp`: lon −125 to −109, lat 31 to 45, 40 px/degree, 640×560, zoom-7 tiles, blur σ 1.6, 1/4 m steps
    - `elev-wide.webp`: lon −150 to −70, lat −36 to 56, 8 px/degree, 640×736, zoom-5 tiles, blur σ 0.9, 1 m steps
 
-   Tiles are cached in `node_modules/.cache/terrain-tiles`. Don't pass `effort` or `quality` to sharp's PNG encoder: either one silently switches on palette quantization and scrambles the packed heights. The page loads the detail and wide grids first and the metro grid after them.
+   Tiles are cached in `node_modules/.cache/terrain-tiles`. Don't pass `effort` or `quality` to sharp's PNG encoder: either one silently switches on palette quantization and scrambles the packed heights. The page only loads the detail and wide grids. The metro grid is still generated but isn't loaded, since the map never zooms into Las Vegas any more.
 4. **Shader.** For each pixel, `terrain.frag.glsl` turns the screen position into lon/lat through the camera and samples the finest grid that covers it, blended into the next coarser one near its edges. Each grid only counts once its cells are at least about a pixel across, so a fine grid never aliases into speckle when the camera is far out.
    - **Generalised to the zoom.** Real terrain at these scales is full of small bumps, and drawing every one is what makes a topo map look busy. Each grid is uploaded with a pyramid of smoothed half-size levels (`pyramid()` in `elevation.ts`, a [1 3 3 1] / 8 filter per level). The shader reads the level whose cells are about 14 screen px across, blended with the next level so nothing jumps while zooming. Only shapes bigger than about 35 px survive, at every zoom: the same thing cartographers do when they derive a small-scale map.
    - **Smooth samples.** Heights are 32-bit float textures read with `texelFetch`. Every sample is a cubic B-spline over the 4×4 cells around the point, so contours are clean curves. Hardware filtering is not used: its low-precision weights show up as stair steps.
@@ -96,12 +88,12 @@ The map is one camera over real terrain. In the hero it shows all of Nevada. As 
 
    Up to 8 visible text blocks are masked on every scroll, so lines fade and darken behind copy. The frame loop only redraws when something changes, and the backing resolution is capped at 1.25×.
 5. **Borders.** Faint context only (7–11% alpha, Nevada 30%). `scripts/geo/borders.mjs` takes Natural Earth data from `us-atlas` (states, 1:10m) and `world-atlas` (countries and land, 1:50m). It meshes interior borders, clips them to lon −160 to −60 and lat −40 to 62, simplifies them with Douglas–Peucker (0.025°), and stores integer hundredths of a degree (about 80 KB). `atlas.ts` builds `Path2D`s once in degree space and draws each frame through the camera as one transform.
-6. **Places and readouts.** Las Vegas is always marked. Charleston Peak, Red Rock Canyon and UNLV each appear only around their own stop, so the map never carries more than a label or two. A label goes on whichever side of its marker is clear of text, fades to a faint marker when neither side is, and hides when the marker is under a card. `elevation.ts` decodes the same WebPs on the CPU, so the feet under the cursor and on each map dot are real, ungeneralised ground elevation. Once the hero scrolls away, the header shows the current place (its name resolves like a reading when it changes), coordinates and a scale bar.
+6. **Places and readouts.** Las Vegas is marked on the hero map. A label goes on whichever side of its marker is clear of text, fades to a faint marker when neither side is, and hides when the marker is under a card. `elevation.ts` decodes the same WebPs on the CPU, so the feet under the cursor and on each map dot are real, ungeneralised ground elevation.
 
 ## Testing and CI
 
 - **Unit (Vitest, 44 tests):** projection round-trips and scale, DMS formatting; the camera (views land where asked, flights start and end on their stops, zoom at a steady rate and keep one ground point fixed, reduced motion cuts, contour intervals change smoothly, scale bars round); B-spline elevation sampling (straight slopes exact, steps never overshoot), grid blending and fallback; content rules; and the prerendered HTML. That last group checks: one h1, unique ids, every `aria-labelledby` and in-page link resolves, external links use `rel="noopener"`, images have alt text, every project has a case study, every control has a name, and valid JSON-LD.
-- **End-to-end (Playwright):** loads without console errors; a project opens as a case study and Esc closes it; case studies link to each other; clicking a map dot pins the highlight and preview, and a second click opens the write-up; all five dots show on 1366×768 and 1280×720 laptop screens; the readout shows real elevation; scrolling to about flies the camera to UNLV, where the header readout names it and the ground under the cursor reads as the Las Vegas Valley or its foothills (1,500–5,000 ft); a case study reopened mid-close stays open; the mobile menu works; reduced motion shows everything immediately.
+- **End-to-end (Playwright):** loads without console errors; a project opens as a case study and Esc closes it; case studies link to each other; clicking a map dot pins the highlight and preview, and a second click opens the write-up; all five dots show on 1366×768 and 1280×720 laptop screens; clicking a dot's name opens its write-up in one click, even on laptop screens where the name only appears on hover; the readout shows real elevation; the map fades out once the hero scrolls away, with no readout over the plain background, and comes back on the way up; a case study reopened mid-close stays open; the mobile menu works; reduced motion shows everything immediately.
 - **CI (`.github/workflows/ci.yml`):** on every push to `main` and every PR: `check` (typecheck, lint, format, unit), then `e2e` (Playwright on Chromium, traces uploaded on failure) and `lighthouse` (Lighthouse CI on `dist/`, three runs). Budgets: accessibility ≥ 0.95, best practices ≥ 0.9 and SEO ≥ 0.95 fail the build; performance below 0.85 warns. Reports are uploaded as a workflow artifact, not published.
 
 ## Design

@@ -5,7 +5,7 @@ import { Terrain } from './terrain';
 import { AtlasLayer } from './atlas';
 import { loadElevation } from './elevation';
 import { dms, LAS_VEGAS, Projection } from './nevada';
-import { cameraAt, interval, scaleBar, view, zoomAbout, PLACES, type Stop } from './camera';
+import { cameraAt, interval, scaleBar, zoomAbout, PLACES, type Stop } from './camera';
 import { decode, typeOut, decodeOnView, riseOnView } from './fx';
 import { projects, traverse } from './content';
 import { monthIdx } from './render';
@@ -24,13 +24,9 @@ if (!terrain.ok) html.classList.add('no-gl');
 const atlas = new AtlasLayer($<HTMLCanvasElement>('#atlas'));
 
 // Real elevation and borders load in the background; the map develops when they arrive.
-// The Las Vegas close-up grid is only needed further down the page, so it comes second.
+// The map only ever shows Nevada, so the Las Vegas close-up grid isn't loaded.
 const fallback = setTimeout(() => terrain.startReveal(), 6000);
 loadElevation(['detail', 'wide'])
-  .then((d) => {
-    terrain.setElevation(d);
-    return loadElevation(['metro']);
-  })
   .then((d) => terrain.setElevation(d))
   .catch(() => terrain.startReveal())
   .finally(() => clearTimeout(fallback));
@@ -146,51 +142,45 @@ function clearToday() {
   }
 }
 
-/* ------------------------------------------------------------------ the flight */
-// As the page scrolls the camera flies between real places: all of Nevada in the hero, the
-// Spring Mountains for the work, Red Rock Canyon for experience, the UNLV campus for about,
-// then out to the whole continent for contact. Each stop is reached as its section settles
-// near the top of the screen; between stops the camera zooms about the point the two views
-// share, so it always looks like diving toward (or rising away from) the next place.
+/* ------------------------------------------------------------------ the map leaves with the hero */
+// The map belongs to the hero. Nevada scrolls up with the page, and the whole map fades out
+// as the hero leaves, so the sections below sit on a plain background while people read.
 function flight(heroBottom: number): Stop[] {
-  const W = innerWidth,
-    H = innerHeight;
-  const narrow = W < 860;
-  const fx = narrow ? W * 0.5 : W * 0.66,
-    fy = H * 0.55;
-  const at = (id: string, k = 0.12) => document.getElementById(id)!.getBoundingClientRect().top + scrollY + H * k;
-  const max = document.documentElement.scrollHeight - H;
   heroEnd = heroBottom;
-  const fixed = (p: Projection) => () => p;
-  const list: Stop[] = [
-    // The hero map scrolls with the page until the hero is mostly gone.
+  return [
     {
-      y: Math.max(0, heroBottom - H * 0.7),
+      y: Math.max(0, heroBottom - innerHeight * 0.7),
       name: 'nevada',
       cam: (s) => Object.assign(new Projection(), heroProj, { oy: heroProj.oy - s }),
     },
-    { y: at('work'), name: 'spring mountains', cam: fixed(view(-115.62, 36.24, fx, fy, narrow ? 0.9 : 1.1, H)) },
-    { y: at('experience'), name: 'red rock canyon', cam: fixed(view(-115.47, 36.15, fx, fy, 0.36, H)) },
-    { y: at('about'), name: 'unlv', cam: fixed(view(PLACES.unlv.lon, PLACES.unlv.lat, fx, fy, 0.11, H)) },
-    { y: at('contact', -0.2), name: 'north america', cam: fixed(view(LAS_VEGAS[0], LAS_VEGAS[1], fx, fy, 30, H)) },
   ];
-  // keep stops in order and reachable
-  for (let i = 1; i < list.length; i++) list[i].y = Math.min(Math.max(list[i].y, list[i - 1].y + 1), max - (list.length - 1 - i));
-  return list;
 }
 
-let flightName = 'nevada';
+const mapLayers = [$('#terrain'), $('#atlas'), $('#places')];
+let mapGone = false;
+/** Fades the map from full while the hero fills the screen to nothing once it has scrolled away. */
+function fadeMap() {
+  const from = Math.max(innerHeight * 0.05, heroEnd - innerHeight * 0.8);
+  const g = Math.min(1, Math.max(0, (scrollY - from) / (innerHeight * 0.5)));
+  html.style.setProperty('--map', String(1 - g));
+  const gone = g >= 1;
+  if (gone === mapGone) return;
+  mapGone = gone;
+  mapLayers.forEach((el) => el.classList.toggle('gone', gone));
+  if (gone) {
+    html.classList.remove('mapmode');
+    terrain.pointer(-1e5, -1e5, false);
+  }
+}
+
 function updateCamera(cam?: Projection) {
   if (!stops.length) return;
-  if (!cam) {
-    const at = cameraAt(stops, scrollY, reduce);
-    cam = at.cam;
-    flightName = at.name;
-  }
+  cam ??= cameraAt(stops, scrollY, reduce).cam;
   terrain.setCamera(cam);
   atlas.setCamera(cam);
   placePins(cam);
-  hudUpdate(cam);
+  if (scrollY < heroEnd) legend.textContent = contourText(cam.ky);
+  fadeMap();
   // the hero's dots and degree ticks belong to the hero view; let them go once the camera leaves it
   const leave = Math.min(1, Math.max(0, (scrollY - stops[0].y) / (innerHeight * 0.2)));
   hero.style.setProperty('--mapfade', String(1 - leave));
@@ -238,31 +228,12 @@ function placePins(cam: Projection) {
   }
 }
 
-/* the instrument readout that stays on screen once the hero is gone */
-const hudPlace = $('#hud-place');
-const hudLL = $('#hud-ll');
-const hudBar = $('#hud-bar');
-const hudMi = $('#hud-mi');
+/* the contour interval under the hero's scale bar */
 const legend = $('#legend');
 function contourText(ky: number) {
   const iv = interval(ky);
   const m = iv.frac < 0.5 ? iv.fine : iv.fine * 2;
   return `contours every ${Number.isInteger(m) ? m : m.toFixed(1)} m`;
-}
-function hudUpdate(cam: Projection) {
-  html.classList.toggle('past-hero', scrollY > heroEnd - innerHeight * 0.35);
-  // arriving somewhere new: the place name resolves like a survey reading
-  if (hudPlace.textContent !== flightName) {
-    hudPlace.textContent = flightName;
-    if (motion && html.classList.contains('past-hero')) decode(hudPlace, { duration: 600 });
-  }
-  const fx = innerWidth < 860 ? innerWidth * 0.5 : innerWidth * 0.66;
-  hudLL.textContent = `${dms(cam.lat(innerHeight * 0.55), 'N', 'S')} ${dms(cam.lon(fx), 'E', 'W')}`;
-  const t = contourText(cam.ky);
-  if (scrollY < heroEnd) legend.textContent = t;
-  const sb = scaleBar(cam.ky, 90);
-  hudBar.style.width = `${sb.px.toFixed(1)}px`;
-  hudMi.textContent = `${sb.mi} mi`;
 }
 
 /* ------------------------------------------------------------------ pointer + readout */
@@ -282,8 +253,9 @@ window.addEventListener(
     px = e.clientX;
     py = e.clientY;
     const solid = !!(e.target as Element).closest?.(SOLID);
-    html.classList.toggle('mapmode', fine && !solid && !caseOpen);
-    terrain.pointer(px, py, fine && !solid && !caseOpen);
+    const onMap = fine && !solid && !caseOpen && !mapGone;
+    html.classList.toggle('mapmode', onMap);
+    terrain.pointer(px, py, onMap);
   },
   { passive: true },
 );
@@ -319,7 +291,7 @@ terrain.onFrame = () => {
 
 // Survey ping: click any open stretch of map.
 window.addEventListener('pointerdown', (e) => {
-  if (caseOpen || e.button !== 0) return;
+  if (caseOpen || mapGone || e.button !== 0) return;
   if ((e.target as Element).closest?.(SOLID)) return;
   terrain.ping(e.clientX, e.clientY);
 });

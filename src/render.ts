@@ -56,7 +56,6 @@ function head() {
   return `<a class="skip" href="#work">Skip to projects</a>
 <header class="site-head" id="head">
   <a class="mark" href="#top" aria-label="${esc(person.full)}, back to top"><span>${person.first} <span class="nick">(${person.nick})</span> ${person.last}</span></a>
-  ${hud()}
   <nav class="nav" id="nav" aria-label="Main">
     <a href="#work" data-nav="work">Work</a><a href="#experience" data-nav="experience">Experience</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a>
   </nav>
@@ -321,10 +320,6 @@ function placesLayer() {
     )
     .join('');
   return `<div class="places" id="places" aria-hidden="true">${items}</div>`;
-}
-
-function hud() {
-  return `<div class="hud" id="hud" aria-hidden="true"><b id="hud-place">nevada</b><span id="hud-ll"></span><span class="hud-scale"><i id="hud-bar"></i><span id="hud-mi"></span></span></div>`;
 }
 
 /* ---------------- structured data (schema.org) for search results ---------------- */

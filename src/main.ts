@@ -389,7 +389,7 @@ rows.forEach((el) => {
 });
 // Hovering a project row or its dot on the map does the same thing: highlight both, draw the
 // leader line between them and show a preview. Clicking a dot keeps that state; clicking it
-// again opens the write-up.
+// again opens the write-up. Clicking a dot's name opens the write-up straight away.
 [...rows, ...stations].forEach((el) => {
   el.addEventListener('pointerenter', (e) => {
     hovering = true;
@@ -406,7 +406,7 @@ rows.forEach((el) => {
 stations.forEach((st) =>
   st.addEventListener('click', (e) => {
     const id = st.dataset.id!;
-    if (pinned === id) {
+    if (pinned === id || (e.target as Element).closest('.lb')) {
       lastFocus = rows.find((r) => r.dataset.id === id) ?? null;
       origin = { x: e.clientX, y: e.clientY };
       location.hash = `#work/${id}`;

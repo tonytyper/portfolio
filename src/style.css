@@ -692,6 +692,10 @@ html.past-hero .hud {
 .station.on small {
   color: var(--acc);
 }
+/* the name opens the write-up in one click, so it reads as a link on hover */
+.station .lb:hover {
+  color: var(--acc);
+}
 
 /* compact: dots only; the label rises above the dot on hover or when its row is active */
 .stations.compact .station .lb {
@@ -709,10 +713,17 @@ html.past-hero .hud {
     opacity 0.2s,
     transform 0.3s var(--ease);
 }
+/* an invisible strip over the gap, so the label stays up while the cursor moves onto it */
+.stations.compact .station .lb::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -8px;
+}
 .stations.compact .station:hover .lb,
 .stations.compact .station.on .lb {
   opacity: 1;
   transform: translate(-50%, 0);
+  pointer-events: auto;
 }
 .stations.compact .station:hover,
 .stations.compact .station.on {

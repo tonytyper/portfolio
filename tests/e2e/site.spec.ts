@@ -54,7 +54,7 @@ test.describe('desktop only', () => {
 
   test('clicking a map dot does what hovering its project does', async ({ page }) => {
     await page.goto('/');
-    const dot = page.locator('.station[data-id="asa"]');
+    const dot = page.locator('.station[data-id="asa"] .pin');
     await expect(dot).toBeVisible({ timeout: 8000 });
     await dot.click();
     await page.mouse.move(5, 500); // move away: the state should stay pinned
@@ -62,6 +62,24 @@ test.describe('desktop only', () => {
     await expect(page.locator('#peek')).toHaveClass(/\bon\b/);
     await dot.click(); // second click opens the write-up
     await expect(page).toHaveURL(/#work\/asa$/);
+  });
+
+  test('clicking a map dot’s name opens the write-up in one click', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); // compact: the name shows above the dot on hover
+    await page.goto('/');
+    const pin = page.locator('.station[data-id="ochar"] .pin');
+    const name = page.locator('.station[data-id="ochar"] .lb');
+    await expect(pin).toBeVisible({ timeout: 8000 });
+    await pin.hover();
+    await expect(name).toHaveCSS('opacity', '1');
+    // move up from the dot onto the name the way a hand would, then click it
+    const p = (await pin.boundingBox())!;
+    const n = (await name.boundingBox())!;
+    await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2, { steps: 12 });
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(p.y).toBeGreaterThan(n.y);
+    await expect(page).toHaveURL(/#work\/ochar$/);
   });
 
   for (const [width, height] of [
